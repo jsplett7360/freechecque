@@ -1,0 +1,22 @@
+# Real people's pay data: NEVER commit (see PROJECT-CONTEXT.md)
+Payroll/
+PROMPT-FOR-PROMPT-ENGINEER.md
+
+# Local-only: private paths/terms and the user's cross-project prompt templates (repo is public)
+LOCAL-NOTES.md
+PROMPTENGINEERTEMPLATE.md
+BUILDERRESUMETEMPLATE.md
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+.wrangler/
+
+# OS / editor
+.DS_Store
+*.log
+
+# Local tool config
+.claude/

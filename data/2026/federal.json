@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "kind": "federal",
+  "taxYear": 2026,
+  "sourceTitle": "Publication 15-T (2026), Federal Income Tax Withholding Methods",
+  "sourceUrl": "https://www.irs.gov/publications/p15t",
+  "retrievedOn": "2026-11-28",
+  "notes": "All amounts are US dollars as decimal strings; all rates are decimal fractions as strings (0.062 = 6.2%). Strings keep floating point out of the engine. Only 2020-or-later Forms W-4 are supported (Pub. 15-T Worksheet 1A, lines 1d-1i).",
+  "sources": {
+    "p15t": {
+      "title": "Publication 15-T (2026), Federal Income Tax Withholding Methods (HTML edition, 'For use in 2026')",
+      "url": "https://www.irs.gov/publications/p15t",
+      "retrievedOn": "2026-11-28"
+    },
+    "p15": {
+      "title": "Publication 15 (2026), (Circular E), Employer's Tax Guide (HTML edition, 'For use in 2026')",
+      "url": "https://www.irs.gov/publications/p15",
+      "retrievedOn": "2026-11-28"
+    },
+    "tc751": {
+      "title": "Topic no. 751, Social Security and Medicare withholding rates (page last reviewed 09-Nov-2026)",
+      "url": "https://www.irs.gov/taxtopics/tc751",
+      "retrievedOn": "2026-11-28"
+    },
+    "tc560": {
+      "title": "Topic no. 560, Additional Medicare tax (page last reviewed 25-Nov-2026)",
+      "url": "https://www.irs.gov/taxtopics/tc560",
+      "retrievedOn": "2026-11-28"
+    }
+  },
+  "rounding": {
+    "incomeTax": "nearest-dollar-half-up",
+    "incomeTaxDetail": "Worksheet 1A is computed exactly; the final amount to withhold for the pay period (line 4b) is rounded to the nearest whole dollar, dropping amounts under 50 cents and raising 50-99 cents. Wages are not rounded. Used consistently.",
+    "incomeTaxSrc": "p15t",
+    "incomeTaxSection": "Introduction > Rounding",
+    "fica": "nearest-cent-half-up",
+    "ficaDetail": "Each per-pay-period tax (social security, Medicare, Additional Medicare) is rounded to the nearest cent, half up. No IRS publication read so far states a per-paycheck cent rounding rule; this is the house rule and is flagged in docs/DATA-UPDATE.md for verification.",
+    "ficaSrc": "house-rule"
+  },
+  "payPeriodsPerYear": {
+    "src": "p15t",
+    "section": "Section 1, Worksheet 1A, Table 3",
+    "weekly": 52,
+    "biweekly": 26,
+    "semimonthly": 24,
+    "monthly": 12,
+    "daily": 260
+  },
+  "worksheet1A": {
+    "src": "p15t",
+    "section": "Section 1, Worksheet 1A, line 1g",
+    "line1gStep2NotChecked": {
+      "mfj": "12900.00",
+      "other": "8600.00"
+    },
+    "line1gStep2Checked": "0.00"
+  },
+  "annualPercentageTables": {
+    "src": "p15t",
+    "section": "Section 1, 2026 Percentage Method Tables for Automated Payroll Systems and Withholding on Periodic Payments of Pensions and Annuities",
+    "columns": "atLeast = A, lessThan = B (null = and up), base = C, rate = D, over = E",
+    "standard": {
+      "mfj": [
+        { "atLeast": "0.00", "lessThan": "19300.00", "base": "0.00", "rate": "0.00", "over": "0.00" },
+        { "atLeast": "19300.00", "lessThan": "44100.00", "base": "0.00", "rate": "0.10", "over": "19300.00" },
+        { "atLeast": "44100.00", "lessThan": "120100.00", "base": "2480.00", "rate": "0.12", "over": "44100.00" },
+        { "atLeast": "120100.00", "lessThan": "230700.00", "base": "11600.00", "rate": "0.22", "over": "120100.00" },
+        { "atLeast": "230700.00", "lessThan": "422850.00", "base": "35932.00", "rate": "0.24", "over": "230700.00" },
+        { "atLeast": "422850.00", "lessThan": "531750.00", "base": "82048.00", "rate": "0.32", "over": "422850.00" },
+        { "atLeast": "531750.00", "lessThan": "788000.00", "base": "116896.00", "rate": "0.35", "over": "531750.00" },
+        { "atLeast": "788000.00", "lessThan": null, "base": "206583.50", "rate": "0.37", "over": "788000.00" }
+      ],
+      "single_mfs": [
+        { "atLeast": "0.00", "lessThan": "7500.00", "base": "0.00", "rate": "0.00", "over": "0.00" },
+        { "atLeast": "7500.00", "lessThan": "19900.00", "base": "0.00", "rate": "0.10", "over": "7500.00" },
+        { "atLeast": "19900.00", "lessThan": "57900.00", "base": "1240.00", "rate": "0.12", "over": "19900.00" },
+        { "atLeast": "57900.00", "lessThan": "113200.00", "base": "5800.00", "rate": "0.22", "over": "57900.00" },
+        { "atLeast": "113200.00", "lessThan": "209275.00", "base": "17966.00", "rate": "0.24", "over": "113200.00" },
+        { "atLeast": "209275.00", "lessThan": "263725.00", "base": "41024.00", "rate": "0.32", "over": "209275.00" },
+        { "atLeast": "263725.00", "lessThan": "648100.00", "base": "58448.00", "rate": "0.35", "over": "263725.00" },
+        { "atLeast": "648100.00", "lessThan": null, "base": "192979.25", "rate": "0.37", "over": "648100.00" }
+      ],
+      "hoh": [
+        { "atLeast": "0.00", "lessThan": "15550.00", "base": "0.00", "rate": "0.00", "over": "0.00" },
+        { "atLeast": "15550.00", "lessThan": "33250.00", "base": "0.00", "rate": "0.10", "over": "15550.00" },
+        { "atLeast": "33250.00", "lessThan": "83000.00", "base": "1770.00", "rate": "0.12", "over": "33250.00" },
+        { "atLeast": "83000.00", "lessThan": "121250.00", "base": "7740.00", "rate": "0.22", "over": "83000.00" },
+        { "atLeast": "121250.00", "lessThan": "217300.00", "base": "16155.00", "rate": "0.24", "over": "121250.00" },
+        { "atLeast": "217300.00", "lessThan": "271750.00", "base": "39207.00", "rate": "0.32", "over": "217300.00" },
+        { "atLeast": "271750.00", "lessThan": "656150.00", "base": "56631.00", "rate": "0.35", "over": "271750.00" },
+        { "atLeast": "656150.00", "lessThan": null, "base": "191171.00", "rate": "0.37", "over": "656150.00" }
+      ]
+    },
+    "step2Checkbox": {
+      "mfj": [
+        { "atLeast": "0.00", "lessThan": "16100.00", "base": "0.00", "rate": "0.00", "over": "0.00" },
+        { "atLeast": "16100.00", "lessThan": "28500.00", "base": "0.00", "rate": "0.10", "over": "16100.00" },
+        { "atLeast": "28500.00", "lessThan": "66500.00", "base": "1240.00", "rate": "0.12", "over": "28500.00" },
+        { "atLeast": "66500.00", "lessThan": "121800.00", "base": "5800.00", "rate": "0.22", "over": "66500.00" },
+        { "atLeast": "121800.00", "lessThan": "217875.00", "base": "17966.00", "rate": "0.24", "over": "121800.00" },
+        { "atLeast": "217875.00", "lessThan": "272325.00", "base": "41024.00", "rate": "0.32", "over": "217875.00" },
+        { "atLeast": "272325.00", "lessThan": "400450.00", "base": "58448.00", "rate": "0.35", "over": "272325.00" },
+        { "atLeast": "400450.00", "lessThan": null, "base": "103291.75", "rate": "0.37", "over": "400450.00" }
+      ],
+      "single_mfs": [
+        { "atLeast": "0.00", "lessThan": "8050.00", "base": "0.00", "rate": "0.00", "over": "0.00" },
+        { "atLeast": "8050.00", "lessThan": "14250.00", "base": "0.00", "rate": "0.10", "over": "8050.00" },
+        { "atLeast": "14250.00", "lessThan": "33250.00", "base": "620.00", "rate": "0.12", "over": "14250.00" },
+        { "atLeast": "33250.00", "lessThan": "60900.00", "base": "2900.00", "rate": "0.22", "over": "33250.00" },
+        { "atLeast": "60900.00", "lessThan": "108938.00", "base": "8983.00", "rate": "0.24", "over": "60900.00" },
+        { "atLeast": "108938.00", "lessThan": "136163.00", "base": "20512.00", "rate": "0.32", "over": "108938.00" },
+        { "atLeast": "136163.00", "lessThan": "328350.00", "base": "29224.00", "rate": "0.35", "over": "136163.00" },
+        { "atLeast": "328350.00", "lessThan": null, "base": "96489.63", "rate": "0.37", "over": "328350.00" }
+      ],
+      "hoh": [
+        { "atLeast": "0.00", "lessThan": "12075.00", "base": "0.00", "rate": "0.00", "over": "0.00" },
+        { "atLeast": "12075.00", "lessThan": "20925.00", "base": "0.00", "rate": "0.10", "over": "12075.00" },
+        { "atLeast": "20925.00", "lessThan": "45800.00", "base": "885.00", "rate": "0.12", "over": "20925.00" },
+        { "atLeast": "45800.00", "lessThan": "64925.00", "base": "3870.00", "rate": "0.22", "over": "45800.00" },
+        { "atLeast": "64925.00", "lessThan": "112950.00", "base": "8077.50", "rate": "0.24", "over": "64925.00" },
+        { "atLeast": "112950.00", "lessThan": "140175.00", "base": "19603.50", "rate": "0.32", "over": "112950.00" },
+        { "atLeast": "140175.00", "lessThan": "332375.00", "base": "28315.50", "rate": "0.35", "over": "140175.00" },
+        { "atLeast": "332375.00", "lessThan": null, "base": "95585.50", "rate": "0.37", "over": "332375.00" }
+      ]
+    }
+  },
+  "fica": {
+    "src": "p15",
+    "section": "Section 9, Tax rates and the social security wage base limit; Additional Medicare Tax withholding (also tc751, tc560)",
+    "socialSecurityRate": "0.062",
+    "socialSecurityWageBase": "184500.00",
+    "medicareRate": "0.0145",
+    "additionalMedicareRate": "0.009",
+    "additionalMedicareThreshold": "200000.00",
+    "additionalMedicareNote": "Employer withholds on wages over the threshold paid by this employer in the calendar year, without regard to filing status (tc560). Employee only, no employer match."
+  },
+  "tips": {
+    "src": "p15",
+    "section": "Section 6, Tips > Ordering rule; Reporting tips",
+    "orderingRule": [
+      "regular-wages",
+      "fica-on-tips",
+      "income-tax-on-tips"
+    ],
+    "uncollectedW2Box12Codes": {
+      "socialSecurity": "A",
+      "medicare": "B"
+    },
+    "uncollectedNote": "Uncollected Additional Medicare Tax is not included in Form W-2 box 12 (Pub. 15 sec. 6)."
+  }
+}

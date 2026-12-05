@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Free paycheck calculator for US restaurants: tips, tip credit, overtime, federal taxes. Runs in your browser; nothing you type is sent or saved." />
+    <title>FreeChecque — free restaurant paycheck calculator</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/ui/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the form</a>
+    <header class="site">
+      <p class="brand">FreeChecque</p>
+      <p class="tag">Free paycheck calculator for restaurants · tax year <span data-tax-year>2026</span></p>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="intro-h">
+        <h1 id="intro-h">Work out one employee's paycheck</h1>
+        <p><strong>Everything stays on your device.</strong> Nothing you type is sent anywhere or saved. Closing or reloading the page clears it.</p>
+        <p class="small">Estimates only, not tax or legal advice. Check with a payroll professional.</p>
+      </section>
+
+      <div id="error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+        <h2>Please fix these first</h2>
+        <ul></ul>
+      </div>
+
+      <form id="pay-form" novalidate autocomplete="off">
+        <fieldset>
+          <legend>Who</legend>
+          <div class="field">
+            <label for="employerName">Restaurant (employer) name <span class="opt">optional</span></label>
+            <input id="employerName" name="employerName" type="text" maxlength="120" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="employerAddress">Restaurant address <span class="opt">optional</span></label>
+            <textarea id="employerAddress" name="employerAddress" rows="2" maxlength="300" autocomplete="off"></textarea>
+          </div>
+          <div class="field">
+            <label for="employeeName">Employee name <span class="opt">optional</span></label>
+            <input id="employeeName" name="employeeName" type="text" maxlength="120" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="state">State where the employee works</label>
+            <select id="state" name="state" required aria-describedby="state-hint">
+              <option value="">Choose a state</option>
+            </select>
+            <p class="hint" id="state-hint">Only these states for now. More states are coming.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pay period</legend>
+          <div class="field">
+            <label for="frequency">How often you pay</label>
+            <select id="frequency" name="frequency" required>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly" selected>Every two weeks (biweekly)</option>
+              <option value="semimonthly">Twice a month (semimonthly)</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div class="row3">
+            <div class="field">
+              <label for="periodStart">Period start</label>
+              <input id="periodStart" name="periodStart" type="date" required min="2025-12-01" max="2026-12-31" />
+            </div>
+            <div class="field">
+              <label for="periodEnd">Period end</label>
+              <input id="periodEnd" name="periodEnd" type="date" required min="2026-01-01" max="2026-12-31" />
+            </div>
+            <div class="field">
+              <label for="payDate">Pay date</label>
+              <input id="payDate" name="payDate" type="date" required min="2026-01-01" max="2026-12-31" aria-describedby="payDate-hint" />
+            </div>
+          </div>
+          <p class="hint" id="payDate-hint">The pay date sets the tax year. Only 2026 tax tables are loaded.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pay</legend>
+          <div class="field">
+            <span class="label" id="payType-label">Does this employee get tips?</span>
+            <div class="choices" role="radiogroup" aria-labelledby="payType-label">
+              <label><input type="radio" name="payType" value="tipped" checked /> Yes, tipped (server, bartender…)</label>
+              <label><input type="radio" name="payType" value="hourly" /> No, hourly (cook, dishwasher…)</label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="rate">Cash wage per hour you pay ($)</label>
+            <input id="rate" name="rate" type="text" inputmode="decimal" required aria-describedby="rate-hint" />
+            <p class="hint" id="rate-hint" data-rate-hint></p>
+          </div>
+
+          <h3 class="sub">Hours and tips, one row per workweek</h3>
+          <p class="hint">Minimum wage and overtime are measured per workweek (7 days). Give the last day of each workweek in this pay period.</p>
+          <div id="weeks"></div>
+          <div class="btns">
+            <button type="button" id="add-week" class="secondary">Add a workweek</button>
+            <button type="button" id="remove-week" class="secondary">Remove the last workweek</button>
+          </div>
+          <label class="check"><input type="checkbox" id="cardTipsPaidAtShift" name="cardTipsPaidAtShift" /> Card tips were already paid out in cash at the end of each shift (not on this check)</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Form W-4 (2020 or later)</legend>
+          <p class="hint">Copy these from the employee's W-4. Older (2019 and earlier) W-4 forms are not supported.</p>
+          <div class="field">
+            <label for="filingStatus">Step 1(c) filing status</label>
+            <select id="filingStatus" name="filingStatus">
+              <option value="single_mfs">Single or Married filing separately</option>
+              <option value="mfj">Married filing jointly</option>
+              <option value="hoh">Head of household</option>
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" id="step2" name="step2" /> Step 2 box is checked (two jobs)</label>
+          <div class="row2">
+            <div class="field">
+              <label for="step3">Step 3 total credits ($ per year)</label>
+              <input id="step3" name="step3" type="text" inputmode="decimal" value="0" />
+            </div>
+            <div class="field">
+              <label for="step4a">Step 4(a) other income ($ per year)</label>
+              <input id="step4a" name="step4a" type="text" inputmode="decimal" value="0" />
+            </div>
+            <div class="field">
+              <label for="step4b">Step 4(b) deductions ($ per year)</label>
+              <input id="step4b" name="step4b" type="text" inputmode="decimal" value="0" />
+            </div>
+            <div class="field">
+              <label for="step4c">Step 4(c) extra withholding ($ per paycheck)</label>
+              <input id="step4c" name="step4c" type="text" inputmode="decimal" value="0" />
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="exempt" name="exempt" /> Employee wrote "Exempt" (no federal income tax withheld)</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Year to date</legend>
+          <div class="field">
+            <label for="ytd">Wages and tips you already paid this employee this year, before this check ($)</label>
+            <input id="ytd" name="ytd" type="text" inputmode="decimal" value="0" aria-describedby="ytd-hint" />
+            <p class="hint" id="ytd-hint">Used for the Social Security wage limit and the extra 0.9% Medicare tax. Use 0 for a new employee.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Other deductions (after tax) <span class="opt">optional</span></legend>
+          <p class="hint">For example a uniform or a pay advance. Retirement and health plans are not supported yet.</p>
+          <div id="deductions"></div>
+          <button type="button" id="add-deduction" class="secondary">Add a deduction</button>
+        </fieldset>
+
+        <div class="btns main-btns">
+          <button type="submit" class="primary">Calculate</button>
+          <button type="button" id="clear" class="secondary">Clear everything</button>
+        </div>
+      </form>
+
+      <section id="results" class="results" aria-labelledby="results-h" tabindex="-1" hidden></section>
+    </main>
+
+    <footer class="site">
+      <p><strong>Estimates only, not tax or legal advice.</strong> Check every amount with a payroll professional before you pay anyone. Pay stubs are only for real payroll records.</p>
+      <p>Nothing you type leaves this page: there are no accounts, cookies, trackers or analytics.</p>
+      <details>
+        <summary>Known limits</summary>
+        <ul>
+          <li>Tax year 2026 only. Federal income tax uses IRS Pub. 15-T (2026), Worksheet 1A, for W-4s from 2020 or later.</li>
+          <li>Social Security and Medicare are rounded to the cent each paycheck (our rule; the IRS does not set one).</li>
+          <li>No daily pay period, no pre-tax deductions (401(k), health plans), no local taxes, no employer-side taxes.</li>
+          <li>States: Florida, Nevada, Tennessee, Texas and Washington, with no state income tax. Other state deductions are listed as "not included" when they apply.</li>
+        </ul>
+      </details>
+      <p class="small">Sources: IRS Publications 15 and 15-T (2026), U.S. Department of Labor Fact Sheet #15 and state minimum wage tables, and each state's own sources, linked in the results.</p>
+    </footer>
+
+    <template id="week-template">
+      <fieldset class="week">
+        <legend>Workweek <span data-n></span></legend>
+        <div class="row2">
+          <div class="field">
+            <label data-for="end">Last day of the workweek</label>
+            <input data-f="end" type="date" min="2026-01-01" max="2026-12-31" />
+          </div>
+          <div class="field">
+            <label data-for="hours">Hours worked</label>
+            <input data-f="hours" type="text" inputmode="decimal" />
+          </div>
+          <div class="field" data-nv-only hidden>
+            <label data-for="daily">Hours over 8 in a single day (add up all days)</label>
+            <input data-f="daily" type="text" inputmode="decimal" value="0" />
+          </div>
+          <div class="field" data-tips-only>
+            <label data-for="cashTips">Cash tips the employee reported ($)</label>
+            <input data-f="cashTips" type="text" inputmode="decimal" value="0" />
+          </div>
+          <div class="field" data-tips-only>
+            <label data-for="cardTips">Card tips ($)</label>
+            <input data-f="cardTips" type="text" inputmode="decimal" value="0" />
+          </div>
+          <div class="field">
+            <label data-for="service">Service charges paid to the employee ($)</label>
+            <input data-f="service" type="text" inputmode="decimal" value="0" />
+          </div>
+        </div>
+      </fieldset>
+    </template>
+
+    <template id="deduction-template">
+      <div class="row2 deduction">
+        <div class="field">
+          <label data-for="label">What it is</label>
+          <input data-f="label" type="text" maxlength="60" />
+        </div>
+        <div class="field">
+          <label data-for="amount">Amount ($)</label>
+          <input data-f="amount" type="text" inputmode="decimal" />
+        </div>
+      </div>
+    </template>
+  </body>
+</html>

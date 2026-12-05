@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "kind": "state",
+  "state": "FL",
+  "name": "Florida",
+  "taxYear": 2026,
+  "sourceTitle": "Florida minimum wage (FloridaCommerce) and Florida Constitution",
+  "sourceUrl": "https://floridajobs.org/florida-minimum-wage",
+  "retrievedOn": "2026-12-05",
+  "notes": "Amounts are US dollars as decimal strings. Values here are STATE rules; the engine combines them with the federal file and uses whichever is better for the employee (higher minimum wage, lower tip credit).",
+  "sources": {
+    "flCommerce": {
+      "title": "FloridaCommerce, Florida Minimum Wage: 'Effective September 30, 2026, the Florida minimum wage will be $15.00 per hour' ... 'effective from September 30, 2026, to December 31, 2027'",
+      "url": "https://floridajobs.org/florida-minimum-wage",
+      "retrievedOn": "2026-11-29"
+    },
+    "flConstX24": {
+      "title": "Florida Constitution Art. X sec. 24(c): $10.00 on Sept 30, 2021, then +$1.00 each Sept 30 'until the Minimum Wage reaches $15.00 per hour on September 30th, 2026' (so $14.00 from Sept 30, 2025); tip credit = 'the allowable FLSA tip credit in 2003'",
+      "url": "https://www.flsenate.gov/Laws/Constitution",
+      "retrievedOn": "2026-11-29"
+    },
+    "flConstVII5": {
+      "title": "Florida Constitution Art. VII sec. 5(a): 'No tax ... upon the income of natural persons who are residents or citizens of the state shall be levied by the state' beyond amounts creditable against a federal tax",
+      "url": "https://www.flsenate.gov/Laws/Constitution",
+      "retrievedOn": "2026-12-05"
+    },
+    "dolTipped": {
+      "title": "U.S. DOL WHD, Minimum Wages for Tipped Employees (state table)",
+      "url": "https://www.dol.gov/agencies/whd/state/minimum-wage/tipped",
+      "retrievedOn": "2026-11-29"
+    },
+    "dolState": {
+      "title": "U.S. DOL WHD, State Minimum Wage Laws (table 'Updated November 5, 2026')",
+      "url": "https://www.dol.gov/agencies/whd/minimum-wage/state",
+      "retrievedOn": "2026-11-29"
+    }
+  },
+  "incomeTax": {
+    "type": "none",
+    "note": "Florida has no state income tax on wages.",
+    "src": "flConstVII5"
+  },
+  "wagePeriods": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-09-29",
+      "minimumWage": "14.00",
+      "minimumCashWageTipped": "10.98",
+      "maximumTipCredit": "3.02",
+      "src": "flConstX24",
+      "derivation": "$15.00 on 2026-09-30 minus the $1.00 annual step = $14.00 from 2025-09-30; cash wage = 14.00 - 3.02 (DOL tipped table tip credit)"
+    },
+    {
+      "from": "2026-09-30",
+      "to": "2026-12-31",
+      "minimumWage": "15.00",
+      "minimumCashWageTipped": "11.98",
+      "maximumTipCredit": "3.02",
+      "src": "flCommerce",
+      "derivation": "FloridaCommerce $15.00; DOL tipped table: tip credit $3.02, cash wage $11.98"
+    }
+  ],
+  "tippedEmployeeMonthlyTipsMoreThan": {
+    "value": "30.00",
+    "src": "dolTipped"
+  },
+  "overtime": {
+    "weeklyAfterHours": "40",
+    "multiplier": "1.5",
+    "daily": null,
+    "src": "dolState"
+  },
+  "notIncluded": [],
+  "localMinimumWages": null
+}

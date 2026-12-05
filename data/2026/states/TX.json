@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "kind": "state",
+  "state": "TX",
+  "name": "Texas",
+  "taxYear": 2026,
+  "sourceTitle": "Texas Labor Code ch. 62 and Texas Constitution",
+  "sourceUrl": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.62.htm",
+  "retrievedOn": "2026-12-05",
+  "notes": "Amounts are US dollars as decimal strings. Values here are STATE rules; the engine combines them with the federal file and uses whichever is better for the employee (higher minimum wage, lower tip credit).",
+  "sources": {
+    "txLabor62": {
+      "title": "Texas Labor Code sec. 62.051 (employer shall pay the federal minimum wage under FLSA sec. 6) and sec. 62.052 (tipped employee: FLSA sec. 3(m) amount; 'more than $20 a month in tips')",
+      "url": "https://statutes.capitol.texas.gov/Docs/LA/htm/LA.62.htm",
+      "retrievedOn": "2026-11-29"
+    },
+    "txConst8": {
+      "title": "Texas Constitution Art. 8 sec. 24-a, INDIVIDUAL INCOME TAX PROHIBITED: 'The legislature may not impose a tax on the net incomes of individuals'",
+      "url": "https://statutes.capitol.texas.gov/Docs/CN/htm/CN.8.htm",
+      "retrievedOn": "2026-12-05"
+    },
+    "dolTipped": {
+      "title": "U.S. DOL WHD, Minimum Wages for Tipped Employees (state table)",
+      "url": "https://www.dol.gov/agencies/whd/state/minimum-wage/tipped",
+      "retrievedOn": "2026-11-29"
+    },
+    "dolState": {
+      "title": "U.S. DOL WHD, State Minimum Wage Laws (table 'Updated November 5, 2026')",
+      "url": "https://www.dol.gov/agencies/whd/minimum-wage/state",
+      "retrievedOn": "2026-11-29"
+    }
+  },
+  "incomeTax": {
+    "type": "none",
+    "note": "Texas has no state income tax on wages.",
+    "src": "txConst8"
+  },
+  "wagePeriods": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "minimumWage": "7.25",
+      "minimumCashWageTipped": "2.13",
+      "maximumTipCredit": "5.12",
+      "src": "dolTipped",
+      "derivation": "Labor Code 62.051/62.052 adopt the federal amounts; DOL tipped table: $7.25, credit $5.12, cash $2.13"
+    }
+  ],
+  "tippedEmployeeMonthlyTipsMoreThan": {
+    "value": "20.00",
+    "src": "txLabor62"
+  },
+  "overtime": {
+    "weeklyAfterHours": "40",
+    "multiplier": "1.5",
+    "daily": null,
+    "src": "dolState"
+  },
+  "notIncluded": [],
+  "localMinimumWages": null
+}

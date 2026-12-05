@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "federal-tipped-wage",
+  "taxYear": 2026,
+  "sourceTitle": "Fact Sheet #15: Tipped Employees Under the Fair Labor Standards Act (FLSA) (listed as November 2024)",
+  "sourceUrl": "https://www.dol.gov/agencies/whd/fact-sheets/15-tipped-employees-flsa",
+  "retrievedOn": "2026-11-28",
+  "notes": "Federal (FLSA) floors only. Many states set higher minimums or allow no tip credit; state files override these in later items. Amounts are US dollars as decimal strings.",
+  "sources": {
+    "dolMinWage": {
+      "title": "U.S. DOL Wage and Hour Division, Minimum Wage ('$7.25 per hour effective July 24, 2009')",
+      "url": "https://www.dol.gov/agencies/whd/minimum-wage",
+      "retrievedOn": "2026-11-28"
+    },
+    "fs15": {
+      "title": "Fact Sheet #15: Tipped Employees Under the FLSA",
+      "url": "https://www.dol.gov/agencies/whd/fact-sheets/15-tipped-employees-flsa",
+      "retrievedOn": "2026-11-28"
+    },
+    "p15t": {
+      "title": "Publication 15-T (2026), What's New, qualified overtime compensation (quotes FLSA section 7: at least one-and-a-half times the regular rate for hours worked over 40 hours per week)",
+      "url": "https://www.irs.gov/publications/p15t",
+      "retrievedOn": "2026-11-28"
+    }
+  },
+  "rounding": {
+    "earnings": "nearest-cent-half-up",
+    "earningsDetail": "Each earnings line (regular, overtime, minimum-wage shortfall, tip make-up) is rounded to the nearest cent, half up. The regular rate is kept exact. No federal rule found; house rule.",
+    "earningsSrc": "house-rule"
+  },
+  "minimumWage": { "value": "7.25", "src": "dolMinWage" },
+  "minimumCashWageTipped": { "value": "2.13", "src": "fs15" },
+  "maximumTipCredit": {
+    "value": "5.12",
+    "src": "fs15",
+    "note": "Fact Sheet #15: $7.25 - $2.13 = $5.12. The tip credit taken may not exceed tips actually received; the employer makes up the difference each workweek."
+  },
+  "tippedEmployeeMonthlyTipsMoreThan": {
+    "value": "30.00",
+    "src": "fs15",
+    "note": "A tipped employee customarily and regularly receives more than $30 a month in tips."
+  },
+  "overtime": {
+    "src": "p15t",
+    "hoursPerWorkweekBeforeOvertime": "40",
+    "multiplier": "1.5",
+    "tippedRule": "When a tip credit is taken, overtime is based on the full minimum wage, not the cash wage, and the tip credit for an overtime hour may not exceed the credit for a straight-time hour (fs15). Engine: OT hourly pay = cash rate + 0.5 x regular rate."
+  }
+}

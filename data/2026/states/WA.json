@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "kind": "state",
+  "state": "WA",
+  "name": "Washington",
+  "taxYear": 2026,
+  "sourceTitle": "Washington L&I minimum wage, overtime and paycheck deductions; WA Department of Revenue",
+  "sourceUrl": "https://lni.wa.gov/workers-rights/wages/minimum-wage/",
+  "retrievedOn": "2026-12-05",
+  "notes": "Amounts are US dollars as decimal strings. Values here are STATE rules; the engine combines them with the federal file and uses whichever is better for the employee (higher minimum wage, lower tip credit).",
+  "sources": {
+    "lniMinWage": {
+      "title": "WA L&I Minimum wage: 'The 2026 minimum wage in the state of Washington is $17.13 per hour'; 'Businesses may not use tips and service charges paid to an employee as part of an employee's hourly minimum wage.'",
+      "url": "https://lni.wa.gov/workers-rights/wages/minimum-wage/",
+      "retrievedOn": "2026-11-29"
+    },
+    "lniNews2527": {
+      "title": "WA L&I news 25-27: minimum wage $17.13 an hour, 'takes effect Jan. 1, 2026'; cities with higher local minimums: Seattle, SeaTac, Tukwila, Renton, Bellingham, Everett, Burien, unincorporated King County",
+      "url": "https://lni.wa.gov/news-events/article/25-27/",
+      "retrievedOn": "2026-11-29"
+    },
+    "lniOvertime": {
+      "title": "WA L&I Overtime: over 40 hours in a 7-day workweek at 1.5 times the regular rate; 'Washington law does not require overtime for hours worked over 8 hours in a day' (except certain public works)",
+      "url": "https://lni.wa.gov/workers-rights/wages/overtime/",
+      "retrievedOn": "2026-11-29"
+    },
+    "lniDeductions": {
+      "title": "WA L&I Paycheck deductions: employers may generally deduct one-half the Medical Aid Fund portion of the workers' compensation premium",
+      "url": "https://www.lni.wa.gov/workers-rights/wages/getting-paid/paycheck-deductions",
+      "retrievedOn": "2026-12-05"
+    },
+    "lniPfml": {
+      "title": "WA L&I Paid Family & Medical Leave (premiums collected from gross wages; program run by Employment Security)",
+      "url": "https://www.lni.wa.gov/workers-rights/leave/paid-family-and-medical-leave",
+      "retrievedOn": "2026-12-05"
+    },
+    "waCares": {
+      "title": "WA Cares Fund: contributions are taken from each paycheck",
+      "url": "https://wacaresfund.wa.gov/",
+      "retrievedOn": "2026-11-29"
+    },
+    "waDorIncome": {
+      "title": "WA Department of Revenue, Income tax: 'Washington does not currently have an individual income tax.' (a 9.9% tax on income over $1 million starts Jan. 1, 2028)",
+      "url": "https://dor.wa.gov/taxes-rates/income-tax",
+      "retrievedOn": "2026-11-29"
+    }
+  },
+  "incomeTax": {
+    "type": "none",
+    "note": "Washington has no state income tax on wages.",
+    "src": "waDorIncome"
+  },
+  "wagePeriods": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "minimumWage": "17.13",
+      "minimumCashWageTipped": "17.13",
+      "maximumTipCredit": "0.00",
+      "src": "lniMinWage",
+      "derivation": "L&I $17.13 from Jan 1, 2026; tips may not count toward minimum wage, so no tip credit"
+    }
+  ],
+  "tippedEmployeeMonthlyTipsMoreThan": null,
+  "overtime": {
+    "weeklyAfterHours": "40",
+    "multiplier": "1.5",
+    "daily": null,
+    "src": "lniOvertime"
+  },
+  "notIncluded": [
+    {
+      "label": "Paid Family and Medical Leave premium",
+      "detail": "Washington's PFML premium is taken from gross wages. It is not calculated here.",
+      "src": "lniPfml"
+    },
+    {
+      "label": "WA Cares premium",
+      "detail": "WA Cares long-term care contributions are taken from each paycheck. They are not calculated here.",
+      "src": "waCares"
+    },
+    {
+      "label": "Workers' compensation employee share",
+      "detail": "Employers may deduct part of the L&I workers' comp premium per hour worked (rate depends on your risk class). Not calculated here.",
+      "src": "lniDeductions"
+    }
+  ],
+  "localMinimumWages": {
+    "note": "Some cities set a higher minimum wage (Seattle, SeaTac, Tukwila, Renton, Bellingham, Everett, Burien, unincorporated King County). Only the state minimum is checked here.",
+    "src": "lniNews2527"
+  }
+}

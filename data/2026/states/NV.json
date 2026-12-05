@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "kind": "state",
+  "state": "NV",
+  "name": "Nevada",
+  "taxYear": 2026,
+  "sourceTitle": "U.S. DOL state minimum wage and tipped tables (Nevada) and Nevada Constitution",
+  "sourceUrl": "https://www.dol.gov/agencies/whd/minimum-wage/state",
+  "retrievedOn": "2026-12-05",
+  "notes": "Amounts are US dollars as decimal strings. Values here are STATE rules; the engine combines them with the federal file and uses whichever is better for the employee (higher minimum wage, lower tip credit).",
+  "sources": {
+    "dolState": {
+      "title": "U.S. DOL WHD, State Minimum Wage Laws (table 'Updated November 5, 2026'): Nevada $12.00; 'Employees earning less than 1.5 times the state minimum wage are entitled to premium pay for hours worked in excess of 8 in a single day or 40 in a single week.'",
+      "url": "https://www.dol.gov/agencies/whd/minimum-wage/state",
+      "retrievedOn": "2026-11-29"
+    },
+    "dolTipped": {
+      "title": "U.S. DOL WHD, Minimum Wages for Tipped Employees (state table): Nevada $12.00 listed under 'State requires employers to pay tipped employees full state minimum wage before tips'",
+      "url": "https://www.dol.gov/agencies/whd/state/minimum-wage/tipped",
+      "retrievedOn": "2026-11-29"
+    },
+    "nvConstX1": {
+      "title": "Nevada Constitution Art. 10 sec. 1(9): 'No income tax shall be levied upon the wages or personal income of natural persons.' (Rev. 4/15/2026)",
+      "url": "https://leg.state.nv.us/const/nvconst.html",
+      "retrievedOn": "2026-12-05"
+    }
+  },
+  "incomeTax": {
+    "type": "none",
+    "note": "Nevada has no state income tax on wages.",
+    "src": "nvConstX1"
+  },
+  "wagePeriods": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "minimumWage": "12.00",
+      "minimumCashWageTipped": "12.00",
+      "maximumTipCredit": "0.00",
+      "src": "dolTipped",
+      "derivation": "DOL tables: $12.00, no tip credit. Labor Commissioner bulletins (labor.nv.gov) could not be read: they reject automated and in-app browser access. Check them in a normal browser."
+    }
+  ],
+  "tippedEmployeeMonthlyTipsMoreThan": null,
+  "overtime": {
+    "weeklyAfterHours": "40",
+    "multiplier": "1.5",
+    "daily": {
+      "afterHoursPerDay": "8",
+      "appliesBelowMinimumWageMultiple": "1.5",
+      "method": "overtime hours = the larger of (hours over 8 in a day, summed) and (hours over 40 in the week); no hour counted twice. Method not verified against NRS 608.018 (site blocks access)."
+    },
+    "src": "dolState"
+  },
+  "notIncluded": [
+    {
+      "label": "Daily overtime method",
+      "detail": "Nevada daily overtime (over 8 hours in a day, for employees paid under 1.5 times the minimum wage) uses the hours over 8 you enter. Check the method against NRS 608.018.",
+      "src": "dolState"
+    }
+  ],
+  "localMinimumWages": null
+}

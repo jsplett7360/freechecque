@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "state",
+  "state": "TN",
+  "name": "Tennessee",
+  "taxYear": 2026,
+  "sourceTitle": "U.S. DOL state minimum wage table (Tennessee: no state minimum wage law) and Tennessee Department of Revenue",
+  "sourceUrl": "https://www.dol.gov/agencies/whd/minimum-wage/state",
+  "retrievedOn": "2026-12-05",
+  "notes": "Amounts are US dollars as decimal strings. Values here are STATE rules; the engine combines them with the federal file and uses whichever is better for the employee (higher minimum wage, lower tip credit).",
+  "sources": {
+    "dolState": {
+      "title": "U.S. DOL WHD, State Minimum Wage Laws (table 'Updated November 5, 2026'): Tennessee 'No state minimum wage law. Employers subject to the Fair Labor Standards Act must pay the current Federal minimum wage of $7.25 per hour.'",
+      "url": "https://www.dol.gov/agencies/whd/minimum-wage/state",
+      "retrievedOn": "2026-11-29"
+    },
+    "dolTipped": {
+      "title": "U.S. DOL WHD, Minimum Wages for Tipped Employees (state table)",
+      "url": "https://www.dol.gov/agencies/whd/state/minimum-wage/tipped",
+      "retrievedOn": "2026-11-29"
+    },
+    "tnRevGen34": {
+      "title": "Tennessee Department of Revenue, GEN-34 Income Tax Withholding: 'Tennessee has no state income tax on earned income and therefore has no withholding requirements.'",
+      "url": "https://revenue.support.tn.gov/hc/en-us/articles/360057595051-GEN-34-Income-Tax-Withholding",
+      "retrievedOn": "2026-12-05"
+    }
+  },
+  "incomeTax": {
+    "type": "none",
+    "note": "Tennessee has no state income tax on wages.",
+    "src": "tnRevGen34"
+  },
+  "wagePeriods": [
+    {
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "minimumWage": "7.25",
+      "minimumCashWageTipped": "2.13",
+      "maximumTipCredit": "5.12",
+      "src": "dolTipped",
+      "derivation": "No state law; federal FLSA amounts apply (DOL tipped table: $7.25, credit $5.12, cash $2.13)"
+    }
+  ],
+  "tippedEmployeeMonthlyTipsMoreThan": {
+    "value": "30.00",
+    "src": "dolTipped"
+  },
+  "overtime": {
+    "weeklyAfterHours": "40",
+    "multiplier": "1.5",
+    "daily": null,
+    "src": "dolState"
+  },
+  "notIncluded": [],
+  "localMinimumWages": null
+}
