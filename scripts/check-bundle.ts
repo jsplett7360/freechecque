@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dist = process.argv[2] ?? (process.env.CF_PAGES ? 'dist' : `${process.env.TMPDIR ?? '/tmp'}/freechecque-dist`);
+const dist = process.argv[2] ?? (process.env.WORKERS_CI || process.env.CF_PAGES ? 'dist' : `${process.env.TMPDIR ?? '/tmp'}/freechecque-dist`);
 const files: string[] = [];
 const walk = (d: string): void => {
   for (const f of readdirSync(d)) {

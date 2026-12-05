@@ -1,0 +1,15 @@
+// Cloudflare Worker "freechecque": static files only, no Worker code, no bindings.
+// Cloudflare Workers Builds runs `npm run build` (Vite writes ./dist when WORKERS_CI=1) and then
+// `npx wrangler deploy`, which uploads ./dist. Custom domain, redirects and DNS live in the dashboard.
+{
+  "name": "freechecque",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get a plain 404, not the page (no single-page-app fallback).
+    "not_found_handling": "none"
+  },
+  // One public address only: freechecque.com (no *.workers.dev copy, no preview URLs).
+  "workers_dev": false,
+  "preview_urls": false
+}

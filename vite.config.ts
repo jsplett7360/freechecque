@@ -3,9 +3,10 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * Static build. All tax data is bundled at build time (JSON imports), so the page makes no requests
  * after it loads. Local builds go to $TMPDIR (this folder is an encrypted synced vault: no build output
- * here); Cloudflare Pages (CF_PAGES=1) builds to dist/.
+ * here); Cloudflare Workers Builds (WORKERS_CI=1) builds to dist/, which wrangler.jsonc deploys.
  */
-const outDir = process.env.CF_PAGES ? 'dist' : `${process.env.TMPDIR ?? '/tmp'}/freechecque-dist`;
+export const onCloudflare = Boolean(process.env.WORKERS_CI || process.env.CF_PAGES);
+const outDir = onCloudflare ? 'dist' : `${process.env.TMPDIR ?? '/tmp'}/freechecque-dist`;
 
 // Same policy as public/_headers (minus frame-ancestors, which a meta tag cannot set). Build only:
 // the dev server needs inline scripts and a websocket.
