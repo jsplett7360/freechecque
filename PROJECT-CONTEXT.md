@@ -21,7 +21,7 @@ A free, static website where any US restaurant owner enters one employee's pay d
 All in this folder: STATE.md, PROGRESS.md, BUILDER-PROMPTS.md, ROADMAP.md, KEYS.md.
 
 ## Build / deploy
-Static build, hosted on Cloudflare Pages (free). GitHub repo PRIVATE until launch. Not a git repo yet (Item 1 initialises it). Pushing the deploying branch (main) deploys: use `backup/item-N` branches until the user approves a deploy. Creating the GitHub repo or Cloudflare project needs the user's explicit OK first.
+Static build (Vite; `npm run build`, output `dist/` on Cloudflare, `$TMPDIR/freechecque-dist` locally), hosted on Cloudflare Pages (free). GitHub repo `jsplett7360/freechecque` is PUBLIC (owner approved 2026-11-29); started with a fresh single-commit history, older development history kept privately (local branch `old-history`, old private repo `free-checks-today`, untouched). Run `npm run check-public` before every push. Once Cloudflare Pages is connected, pushing `main` deploys: builders push `backup/item-N` until the owner approves a deploy. Cloudflare project and DNS were approved 2026-11-29; the owner connects them in the dashboard (no API token).
 
 ## House rules for any change
 - Privacy: no accounts, no server storage, no logging of any form value, no analytics on form fields, no third-party scripts, fonts or CDNs at runtime, no network calls carrying form data. Employee names, SSN fragments, bank numbers never leave the device. Say this plainly on the page. Strict CSP.

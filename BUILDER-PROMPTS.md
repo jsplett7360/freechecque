@@ -3,7 +3,7 @@
 | # | Item | Status | Date | Commit |
 | --- | --- | --- | --- | --- |
 | 1 | Foundation + federal engine + tipped-wage engine (L) | DONE (50 tests pass; see PROGRESS.md) | 2026-11-28 | see git log |
-| 2 | New repo + naming cleanup + form UI + results screen + no-income-tax states (L) | READY | 2026-11-29 | — |
+| 2 | New repo + naming cleanup + form UI + results screen + no-income-tax states (L) | DONE (85 tests + browser QA; see PROGRESS.md) | 2026-12-05 | see git log |
 
 ## Item 1 — Foundation + federal engine + tipped-wage engine
 
