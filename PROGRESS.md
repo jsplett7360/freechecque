@@ -45,3 +45,9 @@
 - Tests: 85 pass, typecheck clean. Browser QA (docs/QA-CHECKLIST.md): FL/WA/NV/TX cases match hand calcs; 375 px and desktop; keyboard; validation; Network shows no requests on Calculate, storage empty, no console errors.
 - GitHub: new repo jsplett7360/freechecque created private with ONE fresh signed commit (9c2a859, verified), remote clone scanned clean, then made PUBLIC (owner approved). Old repo free-checks-today untouched (private); local full history on branch `old-history` (remote `old-origin`).
 - Not done (owner's clicks): Cloudflare Pages project connection, custom domain freechecque.com.
+
+## 2026-12-06 — builder: live on freechecque.com
+- Hosting: Cloudflare Worker `freechecque` (static assets only) with Workers Builds from GitHub `main`, custom domain freechecque.com, redirect rules www → root and http → https. Owner set up the dashboard; Hostinger parking A record removed, Cloudflare Web Analytics turned off (its beacon broke the CSP), SPF `v=spf1 -all` and DMARC `p=reject` (no mail on the domain).
+- d1dfa7b adds `wrangler.jsonc` (assets ./dist, `not_found_handling: none`, workers.dev and preview URLs off); Vite builds to dist/ only when WORKERS_CI is set. Owner approved the deploy.
+- First push did not build: the Worker was "disconnected from your Git account". Owner reconnected the Cloudflare GitHub app; build 2026-12-05 20:16 UTC deployed with wrangler 4.171.0 (same asset hashes as before).
+- QA #11 pass: all security headers live, http/www 301 to https://freechecque.com, unknown paths 404, only the page's 3 files load, no console errors.

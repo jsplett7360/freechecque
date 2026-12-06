@@ -15,4 +15,4 @@ Build and serve the real output: `npm run build && npm run check-bundle && npm r
 | 8 | Keyboard | first Tab = skip link; all controls reachable; every input labeled | pass (39 controls, 0 unlabeled) |
 | 9 | Privacy | Network panel after Calculate: no requests; URL unchanged; localStorage/sessionStorage/cookie empty; no console errors (no CSP violations) | pass: only GET /, JS, CSS at load |
 | 10 | Clear everything | resets form and hides results | pass |
-| 11 | Live site only | response headers match public/_headers (CSP, nosniff, no-referrer, frame-ancestors) | after first deploy |
+| 11 | Live site only | response headers match public/_headers (CSP, nosniff, no-referrer, frame-ancestors) | pass 2026-12-06 (deploy of d1dfa7b): all 8 headers; http and www 301 to https://freechecque.com; unknown paths and /_headers 404; page loads only its own 3 files, no console errors |
