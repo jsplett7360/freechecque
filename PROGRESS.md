@@ -86,3 +86,10 @@
 - Tests: 179 pass (34 new; every NYS, NYC and Yonkers booklet example for weekly/semimonthly/monthly, two booklet slips documented). Typecheck clean; check-bundle OK; JS 118.9 KB (38.7 KB gz).
 - Browser QA rows 21-27 pass. Waiting on: deploy approval.
 - Deployed 2026-12-07 (owner: "Yes, deploy"): main fast-forwarded to 342afb3, live in ~60 s. Live check: QA row 23 case gives the same numbers (NYS $37.12, NYC $27.96, PFL $3.84, DBL $0.60, spread $34.00, net $285.54); only JS + CSS load; storage and cookies empty; no console errors; security headers present; unknown path 404; http 301 to https.
+
+## 2026-12-07 — builder: Item 5 any-industry wording built (plan approved, words only), on backup/item-5
+- Site: title, search description and header say "any employer"; "Business" / "Employer (business)" name and address labels; tips question "Yes, gets tips" / "No tips" (default unchanged, owner choice); workweek heading "Hours (and tips, if any)".
+- New York: job type hint and spread-of-hours label say these are the restaurant and hotel (Hospitality Wage Order) rules; new "Not included" line for other industries (text only in NY.json).
+- package.json description, PROJECT-CONTEXT "What it is", one code comment. PDFs had no restaurant wording (regenerated sample: none).
+- Tests: 179 pass, none changed. Typecheck, check-bundle OK; JS 119.4 KB (38.9 KB gz). 375 px and 1280 px: no horizontal scroll, no console errors.
+- Waiting on: deploy approval.

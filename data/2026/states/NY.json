@@ -327,6 +327,11 @@
       "src": "cr146"
     },
     {
+      "label": "Businesses outside restaurants and hotels",
+      "detail": "New York's tip credit and spread-of-hours rules here are the Hospitality Wage Order's (12 NYCRR Part 146). Other industries follow a different wage order, not covered.",
+      "src": "cr146"
+    },
+    {
       "label": "Other local taxes and resort hotels",
       "detail": "Only New York City and Yonkers taxes are calculated. Resort hotel rules (different tip thresholds and credits) are not covered.",
       "src": "cr146"

@@ -3,7 +3,7 @@
 Canonical facts + house rules. Prompt engineer and builder read this first. Last verified: 2026-11-28.
 
 ## What it is
-A free, static website where any US restaurant owner enters one employee's pay details and gets ONE downloadable PDF: employee pay stub, employer pay stub, and a printable check (front + back with endorsement area). Everything is calculated in the visitor's browser. Restaurant rules come first: tipped employees, tip credit, tipped minimum wage, tip reporting, FICA on tips, overtime, per-state rules. Estimates only, not tax or legal advice.
+A free, static website where any US employer, in any industry, enters one employee's pay details and gets ONE downloadable PDF: employee pay stub, employer pay stub, and a printable check (front + back with endorsement area). Everything is calculated in the visitor's browser. Tips are one supported case (tipped employees, tip credit, tipped minimum wage, tip reporting, FICA on tips), alongside hourly pay, overtime and per-state rules. Estimates only, not tax or legal advice.
 
 ## Name and domain (DECIDED 2026-11-29)
 - Domain: **freechecque.com** (bought by the user; note the "cque" spelling). This is the main and only project domain. NO work on the old .today domains (freecheck.today, freechecks.today): not referenced, not configured, not bought.

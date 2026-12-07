@@ -1,5 +1,5 @@
 /**
- * Federal (FLSA) pay for one workweek, built for tipped restaurant staff.
+ * Federal (FLSA) pay for one workweek, built for tipped staff.
  * Rules from DOL Fact Sheet #15 (data/2026/federal-tipped-wage.json):
  *  - tip credit per hour = min(max tip credit, minimum wage - cash rate), never below 0
  *  - the tip credit taken may not exceed tips received: the employer pays the difference (make-up pay)

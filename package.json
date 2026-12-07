@@ -2,7 +2,7 @@
   "name": "freechecque",
   "version": "0.1.0",
   "private": true,
-  "description": "Free browser-only payroll calculator for US restaurants. Estimates only, not tax or legal advice.",
+  "description": "Free browser-only payroll calculator for US employers. Estimates only, not tax or legal advice.",
   "type": "module",
   "engines": {
     "node": ">=22.18"

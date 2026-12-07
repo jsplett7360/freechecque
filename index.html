@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="description" content="Free paycheck calculator for US restaurants: tips, tip credit, overtime, federal taxes. Runs in your browser; nothing you type is sent or saved." />
-    <title>FreeChecque — free restaurant paycheck calculator</title>
+    <meta name="description" content="Free paycheck calculator for any US employer: hourly pay, overtime, tips, federal and state taxes. Runs in your browser; nothing you type is sent or saved." />
+    <title>FreeChecque — free paycheck calculator</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script type="module" src="/src/ui/main.ts"></script>
   </head>
@@ -13,7 +13,7 @@
     <a class="skip" href="#main">Skip to the form</a>
     <header class="site">
       <p class="brand">FreeChecque</p>
-      <p class="tag">Free paycheck calculator for restaurants · tax year <span data-tax-year>2026</span></p>
+      <p class="tag">Free paycheck calculator for any employer · tax year <span data-tax-year>2026</span></p>
     </header>
 
     <main id="main">
@@ -30,11 +30,11 @@
           <p class="note" id="check-filled" hidden>Filled in from the pay calculation. You can still change anything here.</p>
           <div class="row2">
             <div class="field">
-              <label for="chk-payer">Restaurant (payer) name</label>
+              <label for="chk-payer">Business (payer) name</label>
               <input id="chk-payer" type="text" maxlength="120" autocomplete="off" />
             </div>
             <div class="field">
-              <label for="chk-address">Restaurant address</label>
+              <label for="chk-address">Business address</label>
               <textarea id="chk-address" rows="2" maxlength="300" autocomplete="off"></textarea>
             </div>
             <div class="field">
@@ -136,11 +136,11 @@
         <fieldset>
           <legend>Who</legend>
           <div class="field">
-            <label for="employerName">Restaurant (employer) name <span class="opt">optional</span></label>
+            <label for="employerName">Employer (business) name <span class="opt">optional</span></label>
             <input id="employerName" name="employerName" type="text" maxlength="120" autocomplete="off" />
           </div>
           <div class="field">
-            <label for="employerAddress">Restaurant address <span class="opt">optional</span></label>
+            <label for="employerAddress">Business address <span class="opt">optional</span></label>
             <textarea id="employerAddress" name="employerAddress" rows="2" maxlength="300" autocomplete="off"></textarea>
           </div>
           <div class="field">
@@ -189,8 +189,8 @@
           <div class="field">
             <span class="label" id="payType-label">Does this employee get tips?</span>
             <div class="choices" role="radiogroup" aria-labelledby="payType-label">
-              <label><input type="radio" name="payType" value="tipped" checked /> Yes, tipped (server, bartender…)</label>
-              <label><input type="radio" name="payType" value="hourly" /> No, hourly (cook, dishwasher…)</label>
+              <label><input type="radio" name="payType" value="tipped" checked /> Yes, gets tips</label>
+              <label><input type="radio" name="payType" value="hourly" /> No tips</label>
             </div>
           </div>
           <div class="field">
@@ -199,7 +199,7 @@
             <p class="hint" id="rate-hint" data-rate-hint></p>
           </div>
 
-          <h3 class="sub">Hours and tips, one row per workweek</h3>
+          <h3 class="sub">Hours (and tips, if any), one row per workweek</h3>
           <p class="hint">Minimum wage and overtime are measured per workweek (7 days). Give the last day of each workweek in this pay period.</p>
           <div id="weeks"></div>
           <div class="btns">
@@ -266,7 +266,7 @@
                 <option value="not-tipped">Not tipped</option>
                 <option value="fast-food">Fast food chain employee</option>
               </select>
-              <p class="hint" id="nyJob-hint">Sets the New York tip credit. Fast food and non-tipped staff get no tip credit.</p>
+              <p class="hint" id="nyJob-hint">New York's hospitality rules (restaurants and hotels) set this tip credit. Other businesses: choose "Not tipped". Fast food and non-tipped staff get no tip credit.</p>
             </div>
             <div class="field">
               <label for="nyResidence">Where the employee lives</label>
@@ -378,7 +378,7 @@
             <input data-f="daily" type="text" inputmode="decimal" value="0" />
           </div>
           <div class="field" data-ny-only hidden>
-            <label data-for="spread">Days the workday spanned over 10 hours, start to finish (spread of hours)</label>
+            <label data-for="spread">Days the workday spanned over 10 hours, start to finish (spread of hours, restaurants and hotels)</label>
             <input data-f="spread" type="text" inputmode="numeric" value="0" />
           </div>
           <div class="field" data-tips-only>
