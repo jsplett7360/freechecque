@@ -14,6 +14,7 @@ describe('display formatting', () => {
     expect(hours(rat(77n, 2n))).toBe('38.5');
     expect(hours(rat(40n))).toBe('40');
     expect(percent(rat(62n, 1000n))).toBe('6.2%');
+    expect([percent(rat(432n, 100000n)), percent(rat(1675n, 10000n)), percent(rat(5n, 1000n))]).toEqual(['0.432%', '16.75%', '0.5%']);
     expect(percent(rat(145n, 10000n))).toBe('1.45%');
     expect(dateText('2026-09-30')).toBe('Sep 30, 2026');
   });

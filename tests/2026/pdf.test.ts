@@ -13,7 +13,8 @@ import { paycheck } from '../../src/engine/index.ts';
 import { SAMPLE_CHECK, SAMPLE_CHECK_NO_BANK, SAMPLE_STUB, sampleSignature } from '../fixtures/pdf-sample.ts';
 import { AMOUNT, BAND_BOTTOM, BAND_TOP, DASH, GLYPHS, ON_US, PITCH, POS1_FROM_RIGHT, TRANSIT, glyphSize, micrLine, micrPath, routingChecksumOk, type MicrChar } from '../../src/pdf/micr.ts';
 import { BANK_WARNING } from '../../src/ui/check-form.ts';
-import { federal, states, tipped } from './load.ts';
+import { d, federal, states, tipped } from './load.ts';
+import { usd } from '../../src/ui/format.ts';
 
 const texts = (ops: Op[]): string[] => flatten(ops).flatMap(({ op }) => (op.k === 'text' ? [op.text] : []));
 const latin1 = (b: Uint8Array): string => Array.from(b, (c) => String.fromCharCode(c)).join('');
@@ -190,6 +191,29 @@ describe('stub layout', () => {
     const pages = fullPages(SAMPLE_CHECK, many, null, { flip: 'long', nudge: { x: 0, y: 0 } });
     expect(texts(pages[1]!)).toContain(s.overflow[0]);
   });
+  it('a tall stub never writes over the disclaimer line', () => {
+    const row = (label: string): { label: string; amount: string } => ({ label, amount: '$1.00' });
+    // Most rows possible: 3 federal + Additional Medicare + 5 New York (State, NYC, Yonkers, PFL, DBL); 5 deductions.
+    // Earnings: 6 rows (regular, overtime, spread of hours, service charges, both kinds of tips).
+    for (const [nTaxes, nDed] of [[7, 1], [7, 5], [9, 0], [9, 3], [9, 5]] as const) {
+      const tall = {
+        ...SAMPLE_STUB,
+        earnings: Array.from({ length: 6 }, (_, i) => row(`Earning ${i}`)),
+        taxes: Array.from({ length: nTaxes }, (_, i) => row(`Tax ${i}`)),
+        deductions: Array.from({ length: nDed }, (_, i) => row(`Deduction ${i}`)),
+        notes: ['Note one.', 'Note two.'],
+        assumptions: Array.from({ length: 6 }, (_, i) => `Assumption number ${i + 1}.`),
+      };
+      const s = stub(tall, CHECK_H, 'employee');
+      const t = s.ops.filter((o): o is Extract<Op, { k: 'text' }> => o.k === 'text');
+      const disc = t.find((o) => o.text.includes(DISCLAIMER))!;
+      for (const o of t) if (o !== disc && o.y > CHECK_H) expect(o.y, o.text).toBeLessThanOrEqual(disc.y - 6);
+      const front = t.filter((o) => o.text.startsWith('- Assumption') || o.text.startsWith('Note ')).length;
+      expect(front + s.overflow.length).toBe(8);
+      if (s.overflow.length > 0) expect(t.some((o) => /on the back of this stub|see the back/.test(o.text))).toBe(true);
+      expect(textWidth(disc.text, disc.size)).toBeLessThanOrEqual(PAGE_W - 0.8 * IN);
+    }
+  });
 });
 
 describe('PDF writer', () => {
@@ -253,6 +277,28 @@ describe('quick check fields', () => {
     expect(addressLines('100 Example St, Anytown, FL 33000')).toEqual(['100 Example St', 'Anytown, FL 33000']);
     expect(addressLines('100 Example St\nSuite 2\nAnytown, FL\nextra')).toEqual(['100 Example St', 'Suite 2', 'Anytown, FL']);
     expect(checkDate('2026-01-05')).toBe('01/05/2026');
+  });
+});
+
+describe('stub data: New York', () => {
+  it('lists each New York line, counts it in total taxes and notes the tip credit', () => {
+    const v: FormValues = {
+      employerName: '', employerAddress: '', employeeName: '', state: 'NY', frequency: 'weekly', periodStart: '', periodEnd: '', payDate: '2026-06-10',
+      payType: 'tipped', rate: '11.35', weeks: [{ end: '2026-06-05', hours: '40', daily: '', cashTips: '400', cardTips: '', service: '' }],
+      cardTipsPaidAtShift: false, filingStatus: 'single_mfs', step2: false, step3: '', step4a: '', step4b: '', step4c: '', exempt: false, ytd: '0', deductions: [],
+      ny: { region: 'nyc', job: 'food-service', residence: 'nyc', worksInYonkers: false, status: 'single', allowNys: '0', allowNyc: '0', extraNys: '', extraNyc: '', extraYonkers: '', pfl: true, dbl: true },
+    };
+    const parsed = parseForm(v, states, 2026);
+    if (!parsed.ok) throw new Error('fixture form invalid');
+    const r = paycheck(parsed.value.input, federal, tipped);
+    const s = stubData(r, parsed.value, '');
+    expect(s.taxes.map((t) => t.label)).toEqual(['Federal income tax', 'Social Security', 'Medicare', 'New York State income tax', 'New York City income tax', 'NY Paid Family Leave', 'NY disability (DBL)']);
+    expect(s.taxes.slice(3).map((t) => t.amount)).toEqual(['$35.28', '$26.55', '$3.69', '$0.60']);
+    // 40 h x 5.65 = 226.00
+    expect(s.notes).toContain('Tip credit claimed: $226.00.');
+    const t = r.taxesWithheld;
+    expect(s.totalTaxes).toBe(usd(t.federalIncomeTax + t.socialSecurity + t.medicare + d('35.28') + d('26.55') + d('3.69') + d('0.60')));
+    expect(s.net).toBe(usd(r.netPay));
   });
 });
 

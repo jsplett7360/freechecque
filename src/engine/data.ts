@@ -72,7 +72,7 @@ export interface DailyOvertime {
   appliesBelowRatePerHour: Cents;
 }
 
-export const STATE_CODES = ['FL', 'NV', 'TN', 'TX', 'WA'] as const;
+export const STATE_CODES = ['FL', 'NV', 'NY', 'TN', 'TX', 'WA'] as const;
 export type StateCode = (typeof STATE_CODES)[number];
 
 export interface StateWagePeriod {
@@ -90,11 +90,73 @@ export interface StateNote {
   src: string;
 }
 
+/** New York work regions (12 NYCRR 146-1.2, 146-1.3). */
+export const NY_REGIONS = ['nyc', 'li-westchester', 'rest'] as const;
+export type NyRegion = (typeof NY_REGIONS)[number];
+/** New York hospitality job types (146-1.3 (a) service employee, (b) food service worker, (c) fast food). */
+export const NY_JOBS = ['food-service', 'service', 'not-tipped', 'fast-food'] as const;
+export type NyJob = (typeof NY_JOBS)[number];
+export const NY_MARITAL = ['single', 'married'] as const;
+export type NyMarital = (typeof NY_MARITAL)[number];
+
+/** One Method II row: at least, less than (null = and up), rate, amount to add (columns 1, 2, 4, 5). */
+export interface NyBracket {
+  atLeast: Cents;
+  lessThan: Cents | null;
+  rate: Rat;
+  add: Cents;
+}
+
+export interface NyAllowances {
+  deductionAllowance: Record<NyMarital, Record<PayFrequency, Cents>>;
+  exemptionAllowance: Record<PayFrequency, Cents>;
+  brackets: Record<NyMarital, Record<PayFrequency, NyBracket[]>>;
+  src: string;
+}
+
+export interface NyIncomeTax {
+  type: 'ny';
+  note: string;
+  src: string;
+  nys: NyAllowances & {
+    methodIII: {
+      annualFactors: Record<PayFrequency, bigint>;
+      annualNetAtLeast: Record<NyMarital, Cents>;
+      rates: { lessThan: Cents | null; rate: Rat }[];
+    };
+  };
+  nyc: NyAllowances;
+  yonkers: {
+    src: string;
+    residentShareOfStateTax: Rat;
+    nonresidentRate: Rat;
+    /** exclusion null = no tax withheld on this line. */
+    nonresidentExclusions: Record<PayFrequency, { atLeast: Cents; lessThan: Cents | null; exclusion: Cents | null }[]>;
+  };
+}
+
+export interface NyWageSchedule extends StateWagePeriod {
+  region: NyRegion;
+  job: NyJob;
+  /** Service employees: weekly average tips per hour needed for any tip credit (146-1.3(a)). */
+  tipThresholdPerHour: Cents | null;
+}
+
+export interface NyData {
+  wageSchedules: NyWageSchedule[];
+  pfl: { rate: Rat; annualMaximum: Cents; src: string };
+  dbl: { rate: Rat; weeklyMaximum: Cents; src: string };
+  spreadOfHours: { spanMoreThanHours: Rat; extraHoursAtMinimumWage: Rat; src: string };
+}
+
 export interface StateData extends Header {
   kind: 'state';
   state: StateCode;
   name: string;
-  incomeTax: { type: 'none'; note: string; src: string };
+  incomeTax: { type: 'none'; note: string; src: string } | NyIncomeTax;
+  /** New York only: wage schedules by region and job type, PFL, disability, spread of hours. */
+  ny: NyData | null;
+  /** For New York: the default schedule (New York City, food service worker); see ny.wageSchedules. */
   wagePeriods: StateWagePeriod[];
   /** null when the state allows no tip credit. */
   tippedEmployeeMonthlyTipsMoreThan: Cents | null;
@@ -332,35 +394,20 @@ export function parseStateData(raw: unknown, file = 'state.json'): StateData {
 
   const it = obj(o.incomeTax, file, 'incomeTax');
   requireSrc(it, h, file, 'incomeTax');
-  if (it.type !== 'none') throw new DataFileError(file, 'incomeTax.type must be "none" (other types come in later items)');
-  const incomeTax = { type: 'none' as const, note: str(it, 'note', file, 'incomeTax.note'), src: it.src as string };
+  let incomeTax: StateData['incomeTax'];
+  if (it.type === 'none') incomeTax = { type: 'none', note: str(it, 'note', file, 'incomeTax.note'), src: it.src as string };
+  else if (it.type === 'ny' && code === 'NY') incomeTax = nyIncomeTax(it, h, file);
+  else throw new DataFileError(file, 'incomeTax.type must be "none" (or "ny" for New York)');
 
-  if (!Array.isArray(o.wagePeriods) || o.wagePeriods.length === 0) throw new DataFileError(file, 'wagePeriods must be a non-empty array');
-  const wagePeriods: StateWagePeriod[] = o.wagePeriods.map((v, i) => {
-    const p = `wagePeriods[${i}]`;
-    const w = obj(v, file, p);
-    requireSrc(w, h, file, p);
-    const from = str(w, 'from', file, `${p}.from`);
-    const to = str(w, 'to', file, `${p}.to`);
-    if (!isValidDate(from) || !isValidDate(to) || to < from) throw new DataFileError(file, `${p} must have valid dates with from <= to`);
-    const period = {
-      from,
-      to,
-      minimumWage: money(w, 'minimumWage', file, `${p}.minimumWage`),
-      minimumCashWageTipped: money(w, 'minimumCashWageTipped', file, `${p}.minimumCashWageTipped`),
-      maximumTipCredit: money(w, 'maximumTipCredit', file, `${p}.maximumTipCredit`),
-      src: w.src as string,
-    };
-    if (period.minimumCashWageTipped + period.maximumTipCredit !== period.minimumWage) {
-      throw new DataFileError(file, `${p}: minimumCashWageTipped + maximumTipCredit must equal minimumWage`);
-    }
-    return period;
-  });
-  // The periods must cover the whole tax year, in order, with no gap or overlap.
-  if (wagePeriods[0]!.from !== `${h.taxYear}-01-01`) throw new DataFileError(file, 'wagePeriods must start on January 1 of the tax year');
-  if (wagePeriods[wagePeriods.length - 1]!.to !== `${h.taxYear}-12-31`) throw new DataFileError(file, 'wagePeriods must end on December 31 of the tax year');
-  for (let i = 1; i < wagePeriods.length; i++) {
-    if (wagePeriods[i]!.from !== nextDay(wagePeriods[i - 1]!.to)) throw new DataFileError(file, `wagePeriods[${i}] must start the day after the previous period ends`);
+  let ny: NyData | null = null;
+  let wagePeriods: StateWagePeriod[];
+  if (code === 'NY') {
+    if (o.wagePeriods !== undefined) throw new DataFileError(file, 'New York has no top-level wagePeriods: use ny.wageSchedules');
+    ny = nyData(obj(o.ny, file, 'ny'), h, file);
+    wagePeriods = ny.wageSchedules.filter((w) => w.region === 'nyc' && w.job === 'food-service');
+  } else {
+    if (o.ny !== undefined) throw new DataFileError(file, 'only New York has an "ny" block');
+    wagePeriods = wagePeriodList(o.wagePeriods, h, file, 'wagePeriods');
   }
   const anyTipCredit = wagePeriods.some((w) => w.maximumTipCredit > 0n);
 
@@ -370,8 +417,13 @@ export function parseStateData(raw: unknown, file = 'state.json'): StateData {
     requireSrc(t, h, file, 'tippedEmployeeMonthlyTipsMoreThan');
     tippedEmployeeMonthlyTipsMoreThan = money(t, 'value', file, 'tippedEmployeeMonthlyTipsMoreThan.value');
   }
-  if (anyTipCredit !== (tippedEmployeeMonthlyTipsMoreThan !== null)) {
-    throw new DataFileError(file, 'tippedEmployeeMonthlyTipsMoreThan must be set exactly when the state allows a tip credit');
+  // New York has no monthly tips test of its own (it has the weekly service-employee threshold instead);
+  // the federal $30 test still applies through the federal file.
+  if (tippedEmployeeMonthlyTipsMoreThan !== null && !anyTipCredit) {
+    throw new DataFileError(file, 'tippedEmployeeMonthlyTipsMoreThan must be null when the state allows no tip credit');
+  }
+  if (tippedEmployeeMonthlyTipsMoreThan === null && anyTipCredit && !ny) {
+    throw new DataFileError(file, 'tippedEmployeeMonthlyTipsMoreThan must be set when the state allows a tip credit');
   }
 
   const ot = obj(o.overtime, file, 'overtime');
@@ -410,6 +462,7 @@ export function parseStateData(raw: unknown, file = 'state.json'): StateData {
     state: code as StateCode,
     name,
     incomeTax,
+    ny,
     wagePeriods,
     tippedEmployeeMonthlyTipsMoreThan,
     overtime: {
@@ -419,6 +472,207 @@ export function parseStateData(raw: unknown, file = 'state.json'): StateData {
     },
     notIncluded: notes(o.notIncluded, 'notIncluded'),
     localMinimumWages,
+  };
+}
+
+/** Wage periods that cover the whole tax year, in order, with no gap or overlap. */
+function wagePeriodList(v: unknown, h: Header, file: string, path: string): StateWagePeriod[] {
+  if (!Array.isArray(v) || v.length === 0) throw new DataFileError(file, `${path} must be a non-empty array`);
+  const list = v.map((x, i) => wagePeriod(obj(x, file, `${path}[${i}]`), h, file, `${path}[${i}]`));
+  checkCoversYear(list, h, file, path);
+  return list;
+}
+
+function wagePeriod(w: Obj, h: Header, file: string, p: string): StateWagePeriod {
+  requireSrc(w, h, file, p);
+  const from = str(w, 'from', file, `${p}.from`);
+  const to = str(w, 'to', file, `${p}.to`);
+  if (!isValidDate(from) || !isValidDate(to) || to < from) throw new DataFileError(file, `${p} must have valid dates with from <= to`);
+  const period = {
+    from,
+    to,
+    minimumWage: money(w, 'minimumWage', file, `${p}.minimumWage`),
+    minimumCashWageTipped: money(w, 'minimumCashWageTipped', file, `${p}.minimumCashWageTipped`),
+    maximumTipCredit: money(w, 'maximumTipCredit', file, `${p}.maximumTipCredit`),
+    src: w.src as string,
+  };
+  if (period.minimumCashWageTipped + period.maximumTipCredit !== period.minimumWage) {
+    throw new DataFileError(file, `${p}: minimumCashWageTipped + maximumTipCredit must equal minimumWage`);
+  }
+  return period;
+}
+
+function checkCoversYear(list: StateWagePeriod[], h: Header, file: string, path: string): void {
+  if (list[0]!.from !== `${h.taxYear}-01-01`) throw new DataFileError(file, `${path} must start on January 1 of the tax year`);
+  if (list[list.length - 1]!.to !== `${h.taxYear}-12-31`) throw new DataFileError(file, `${path} must end on December 31 of the tax year`);
+  for (let i = 1; i < list.length; i++) {
+    if (list[i]!.from !== nextDay(list[i - 1]!.to)) throw new DataFileError(file, `${path}[${i}] must start the day after the previous period ends`);
+  }
+}
+
+function freqRecord<T>(v: unknown, file: string, path: string, f: (x: unknown, p: string) => T): Record<PayFrequency, T> {
+  const o = obj(v, file, path);
+  const r = {} as Record<PayFrequency, T>;
+  for (const k of PAY_FREQUENCIES) {
+    if (!(k in o)) throw new DataFileError(file, `${path}.${k} is missing`);
+    r[k] = f(o[k], `${path}.${k}`);
+  }
+  return r;
+}
+const moneyAt = (v: unknown, file: string, p: string): Cents => money({ v }, 'v', file, p);
+const moneyOrNull = (v: unknown, file: string, p: string): Cents | null => (v === null ? null : moneyAt(v, file, p));
+
+/**
+ * NY Method II rows [atLeast, lessThan|null, rate, add]: start at 0, no gaps, and each row's amount to add
+ * within $1 of the previous row's tax at its start (typo guard; NY rates are not in rising order).
+ */
+function nyBrackets(v: unknown, file: string, path: string, lastOpen: boolean): NyBracket[] {
+  if (!Array.isArray(v) || v.length === 0) throw new DataFileError(file, `${path} must be a non-empty array`);
+  const rows = v.map((row, i) => {
+    const p = `${path}[${i}]`;
+    if (!Array.isArray(row) || row.length !== 4) throw new DataFileError(file, `${p} must be [atLeast, lessThan, rate, add]`);
+    return { atLeast: moneyAt(row[0], file, `${p}[0]`), lessThan: moneyOrNull(row[1], file, `${p}[1]`), rate: rate({ v: row[2] }, 'v', file, `${p}[2]`), add: moneyAt(row[3], file, `${p}[3]`) };
+  });
+  rows.forEach((r, i) => {
+    const p = `${path}[${i}]`;
+    if (i === 0 && (r.atLeast !== 0n || r.add !== 0n)) throw new DataFileError(file, `${p} must start at 0 with nothing to add`);
+    if (i > 0 && r.atLeast !== rows[i - 1]!.lessThan) throw new DataFileError(file, `${p} must start where the previous row ends`);
+    const last = i === rows.length - 1;
+    if (!last && r.lessThan === null) throw new DataFileError(file, `${p}: only the last row may be open-ended`);
+    if (last && lastOpen !== (r.lessThan === null)) throw new DataFileError(file, `${p}: the last row must ${lastOpen ? '' : 'not '}be open-ended`);
+    if (r.lessThan !== null && r.lessThan <= r.atLeast) throw new DataFileError(file, `${p}: lessThan must be above atLeast`);
+    if (i > 0) {
+      const prev = rows[i - 1]!;
+      const expected = add(rat(prev.add), mul(prev.rate, rat(r.atLeast - prev.atLeast)));
+      const diff = sub(rat(r.add), expected);
+      if (cmp(diff, rat(100n)) > 0 || cmp(diff, rat(-100n)) < 0) throw new DataFileError(file, `${p}: amount to add does not follow from the previous row (check for a typo)`);
+    }
+  });
+  return rows;
+}
+
+function nyAllowances(o: Obj, h: Header, file: string, path: string, lastOpen: boolean): NyAllowances {
+  requireSrc(o, h, file, path);
+  const da = obj(o.deductionAllowance, file, `${path}.deductionAllowance`);
+  const deductionAllowance = {} as NyAllowances['deductionAllowance'];
+  for (const m of NY_MARITAL) deductionAllowance[m] = freqRecord(da[m], file, `${path}.deductionAllowance.${m}`, (x, p) => moneyAt(x, file, p));
+  const exemptionAllowance = freqRecord(o.exemptionAllowance, file, `${path}.exemptionAllowance`, (x, p) => moneyAt(x, file, p));
+  const brackets = {} as NyAllowances['brackets'];
+  if ('bracketsSingleAndMarried' in o) {
+    const both = freqRecord(o.bracketsSingleAndMarried, file, `${path}.bracketsSingleAndMarried`, (x, p) => nyBrackets(x, file, p, lastOpen));
+    for (const m of NY_MARITAL) brackets[m] = both;
+  } else {
+    const b = obj(o.brackets, file, `${path}.brackets`);
+    for (const m of NY_MARITAL) brackets[m] = freqRecord(b[m], file, `${path}.brackets.${m}`, (x, p) => nyBrackets(x, file, p, lastOpen));
+  }
+  return { deductionAllowance, exemptionAllowance, brackets, src: o.src as string };
+}
+
+function nyIncomeTax(it: Obj, h: Header, file: string): NyIncomeTax {
+  const nysO = obj(it.nys, file, 'incomeTax.nys');
+  const nys = nyAllowances(nysO, h, file, 'incomeTax.nys', false);
+  const m3 = obj(nysO.methodIII, file, 'incomeTax.nys.methodIII');
+  const annualFactors = freqRecord(m3.annualFactors, file, 'incomeTax.nys.methodIII.annualFactors', (x, p) => {
+    if (typeof x !== 'number' || !Number.isInteger(x) || x <= 0) throw new DataFileError(file, `${p} must be a positive integer`);
+    return BigInt(x);
+  });
+  const atO = obj(m3.annualNetAtLeast, file, 'incomeTax.nys.methodIII.annualNetAtLeast');
+  const annualNetAtLeast = {} as Record<NyMarital, Cents>;
+  for (const m of NY_MARITAL) annualNetAtLeast[m] = money(atO, m, file, `incomeTax.nys.methodIII.annualNetAtLeast.${m}`);
+  if (!Array.isArray(m3.rates) || m3.rates.length === 0) throw new DataFileError(file, 'incomeTax.nys.methodIII.rates must be a non-empty array');
+  const rates = m3.rates.map((row, i) => {
+    const p = `incomeTax.nys.methodIII.rates[${i}]`;
+    if (!Array.isArray(row) || row.length !== 2) throw new DataFileError(file, `${p} must be [lessThan, rate]`);
+    return { lessThan: moneyOrNull(row[0], file, `${p}[0]`), rate: rate({ v: row[1] }, 'v', file, `${p}[1]`) };
+  });
+  if (rates[rates.length - 1]!.lessThan !== null) throw new DataFileError(file, 'incomeTax.nys.methodIII.rates: the last row must be open-ended');
+  // Method II's last row ends where Method III starts (annualized; the booklet rounds the period limit to whole dollars).
+  for (const m of NY_MARITAL) {
+    for (const f of PAY_FREQUENCIES) {
+      const rows = nys.brackets[m][f];
+      const end = rows[rows.length - 1]!.lessThan! * annualFactors[f];
+      const gap = end - annualNetAtLeast[m];
+      const tol = 100n * annualFactors[f];
+      if (gap > tol || gap < -tol) throw new DataFileError(file, `incomeTax.nys.brackets.${m}.${f}: last row does not end where Method III starts`);
+    }
+  }
+
+  const y = obj(it.yonkers, file, 'incomeTax.yonkers');
+  requireSrc(y, h, file, 'incomeTax.yonkers');
+  const nonresidentExclusions = freqRecord(y.nonresidentExclusions, file, 'incomeTax.yonkers.nonresidentExclusions', (x, path) => {
+    if (!Array.isArray(x) || x.length === 0) throw new DataFileError(file, `${path} must be a non-empty array`);
+    const rows = x.map((row, i) => {
+      const p = `${path}[${i}]`;
+      if (!Array.isArray(row) || row.length !== 3) throw new DataFileError(file, `${p} must be [atLeast, lessThan, exclusion]`);
+      return { atLeast: moneyAt(row[0], file, `${p}[0]`), lessThan: moneyOrNull(row[1], file, `${p}[1]`), exclusion: moneyOrNull(row[2], file, `${p}[2]`) };
+    });
+    rows.forEach((r, i) => {
+      const p = `${path}[${i}]`;
+      if (i === 0 && r.atLeast !== 0n) throw new DataFileError(file, `${p} must start at 0`);
+      if (i > 0 && r.atLeast !== rows[i - 1]!.lessThan) throw new DataFileError(file, `${p} must start where the previous row ends`);
+      if ((i === rows.length - 1) !== (r.lessThan === null)) throw new DataFileError(file, `${p}: only the last row is open-ended`);
+      if (r.exclusion !== null && r.exclusion > r.atLeast) throw new DataFileError(file, `${p}: the exclusion cannot be more than the wages on its line`);
+      if (i > 0 && r.exclusion === null) throw new DataFileError(file, `${p}: only the first row may be "no tax"`);
+    });
+    return rows;
+  });
+
+  return {
+    type: 'ny',
+    note: str(it, 'note', file, 'incomeTax.note'),
+    src: it.src as string,
+    nys: { ...nys, methodIII: { annualFactors, annualNetAtLeast, rates } },
+    nyc: nyAllowances(obj(it.nyc, file, 'incomeTax.nyc'), h, file, 'incomeTax.nyc', true),
+    yonkers: {
+      src: y.src as string,
+      residentShareOfStateTax: rate(y, 'residentShareOfStateTax', file, 'incomeTax.yonkers.residentShareOfStateTax'),
+      nonresidentRate: rate(y, 'nonresidentRate', file, 'incomeTax.yonkers.nonresidentRate'),
+      nonresidentExclusions,
+    },
+  };
+}
+
+function nyData(o: Obj, h: Header, file: string): NyData {
+  if (!Array.isArray(o.wageSchedules)) throw new DataFileError(file, 'ny.wageSchedules must be an array');
+  const wageSchedules: NyWageSchedule[] = o.wageSchedules.map((v, i) => {
+    const p = `ny.wageSchedules[${i}]`;
+    const w = obj(v, file, p);
+    const region = str(w, 'region', file, `${p}.region`);
+    const job = str(w, 'job', file, `${p}.job`);
+    if (!(NY_REGIONS as readonly string[]).includes(region)) throw new DataFileError(file, `${p}.region "${region}" is not known`);
+    if (!(NY_JOBS as readonly string[]).includes(job)) throw new DataFileError(file, `${p}.job "${job}" is not known`);
+    const s: NyWageSchedule = {
+      ...wagePeriod(w, h, file, p),
+      region: region as NyRegion,
+      job: job as NyJob,
+      tipThresholdPerHour: w.tipThresholdPerHour === null ? null : money(w, 'tipThresholdPerHour', file, `${p}.tipThresholdPerHour`),
+    };
+    if ((job === 'service') !== (s.tipThresholdPerHour !== null)) throw new DataFileError(file, `${p}: a tip threshold is set for service employees only`);
+    if ((job === 'not-tipped' || job === 'fast-food') && s.maximumTipCredit !== 0n) throw new DataFileError(file, `${p}: no tip credit for ${job}`);
+    return s;
+  });
+  for (const r of NY_REGIONS) {
+    for (const j of NY_JOBS) {
+      const list = wageSchedules.filter((w) => w.region === r && w.job === j);
+      if (list.length === 0) throw new DataFileError(file, `ny.wageSchedules has no ${r} / ${j} rows`);
+      checkCoversYear(list, h, file, `ny.wageSchedules (${r} / ${j})`);
+    }
+  }
+  const pfl = obj(o.pfl, file, 'ny.pfl');
+  requireSrc(pfl, h, file, 'ny.pfl');
+  const dbl = obj(o.dbl, file, 'ny.dbl');
+  requireSrc(dbl, h, file, 'ny.dbl');
+  const sp = obj(o.spreadOfHours, file, 'ny.spreadOfHours');
+  requireSrc(sp, h, file, 'ny.spreadOfHours');
+  return {
+    wageSchedules,
+    pfl: { rate: rate(pfl, 'rate', file, 'ny.pfl.rate'), annualMaximum: money(pfl, 'annualMaximum', file, 'ny.pfl.annualMaximum'), src: pfl.src as string },
+    dbl: { rate: rate(dbl, 'rate', file, 'ny.dbl.rate'), weeklyMaximum: money(dbl, 'weeklyMaximum', file, 'ny.dbl.weeklyMaximum'), src: dbl.src as string },
+    spreadOfHours: {
+      spanMoreThanHours: fraction(sp, 'spanMoreThanHours', file, 'ny.spreadOfHours.spanMoreThanHours'),
+      extraHoursAtMinimumWage: fraction(sp, 'extraHoursAtMinimumWage', file, 'ny.spreadOfHours.extraHoursAtMinimumWage'),
+      src: sp.src as string,
+    },
   };
 }
 

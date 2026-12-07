@@ -95,44 +95,63 @@ export function stub(d: StubData, top: number, copy: 'employee' | 'employer'): {
   const left = table(L, MID - 0.15 * IN, y(92), 'EARNINGS', d.earnings, true, ['Gross pay', d.gross]);
   const right = table(MID + 0.15 * IN, R, y(92), 'TAXES WITHHELD', d.taxes, false, ['Total taxes', d.totalTaxes]);
   ops.push(...left.ops, ...right.ops);
+  let leftY = left.y;
   let rightY = right.y;
+  // Deductions go under the shorter column (net pay always stays under the taxes), so a long New York
+  // tax list plus deductions still leaves room above the disclaimer.
   if (d.deductions.length > 0) {
-    const ded = table(MID + 0.15 * IN, R, rightY + 4, 'OTHER DEDUCTIONS (AFTER TAX)', d.deductions, false);
+    const underLeft = leftY + 4 < rightY + 4 + 14;
+    const ded = underLeft
+      ? table(L, MID - 0.15 * IN, leftY + 4, 'OTHER DEDUCTIONS (AFTER TAX)', d.deductions, false)
+      : table(MID + 0.15 * IN, R, rightY + 4, 'OTHER DEDUCTIONS (AFTER TAX)', d.deductions, false);
     ops.push(...ded.ops);
-    rightY = ded.y;
+    if (underLeft) leftY = ded.y;
+    else rightY = ded.y;
   }
   // Net pay, under the right column.
   const netY = rightY + 6;
   ops.push(text(MID + 0.15 * IN, netY, 10, 'NET PAY', { bold: true }), text(R, netY, 11, d.net, { bold: true, align: 'right' }));
 
-  let yy = Math.max(left.y, netY + 4) + 6;
-  for (const n of d.notes) {
-    for (const l of wrap(n, 7, R - L)) {
-      ops.push(text(L, yy, 7, l));
-      yy += 9;
-    }
-  }
-
-  // Assumptions: as many lines as fit above the disclaimer, the rest on the back.
+  // Notes, then assumptions: as many lines as fit at least 6 pt above the disclaimer, the rest on the back.
+  // When not even the "Continued" line fits, the heading (or the disclaimer line) says so.
   const disclaimerY = y(STUB_H - 10);
-  const lines = assumptionLines(d);
+  let yy = Math.max(leftY, netY + 4) + 6;
+  const noteLines = d.notes.flatMap((n) => wrap(n, 7, R - L));
+  let nShown = 0;
+  for (; nShown < noteLines.length && yy <= disclaimerY - 6; nShown++) {
+    ops.push(text(L, yy, 7, noteLines[nShown]!));
+    yy += 9;
+  }
+  const lines = [...noteLines.slice(nShown), ...assumptionLines(d)];
   let overflow: string[] = [];
+  let disclaimer = `${DISCLAIMER} Tax year ${d.taxYear}.`;
   if (lines.length > 0) {
     yy += 2;
-    ops.push(text(L, yy, 7, 'ASSUMPTIONS AND NOTES (fill in the form to change the assumptions)', { bold: true }));
-    yy += 9;
-    const room = Math.max(0, Math.floor((disclaimerY - 6 - yy) / 8));
-    const shown = lines.length <= room ? lines : lines.slice(0, Math.max(0, room - 1));
-    for (const l of shown) {
-      ops.push(text(L, yy, 6.5, l));
-      yy += 8;
-    }
-    if (shown.length < lines.length) {
-      overflow = lines.slice(shown.length);
-      ops.push(text(L, yy, 6.5, 'Continued on the back of this stub.', { bold: true }));
+    const heading = 'ASSUMPTIONS AND NOTES (fill in the form to change the assumptions)';
+    if (yy > disclaimerY - 8) {
+      overflow = lines;
+      disclaimer = `Notes and assumptions: see the back. ${disclaimer}`;
+    } else {
+      const room = Math.max(0, Math.floor((disclaimerY - 6 - (yy + 9)) / 8));
+      if (room === 0) {
+        overflow = lines;
+        ops.push(text(L, yy, 7, `${heading}: continued on the back of this stub.`, { bold: true }));
+      } else {
+        ops.push(text(L, yy, 7, heading, { bold: true }));
+        yy += 9;
+        const shown = lines.length <= room ? lines : lines.slice(0, room - 1);
+        for (const l of shown) {
+          ops.push(text(L, yy, 6.5, l));
+          yy += 8;
+        }
+        if (shown.length < lines.length) {
+          overflow = lines.slice(shown.length);
+          ops.push(text(L, yy, 6.5, 'Continued on the back of this stub.', { bold: true }));
+        }
+      }
     }
   }
-  ops.push(text(L, disclaimerY, 6.5, `${DISCLAIMER} Tax year ${d.taxYear}.`, { gray: 0.25 }));
+  ops.push(text(L, disclaimerY, 6.5, disclaimer, { gray: 0.25 }));
   if (copy === 'employee') ops.push(line(0, top + STUB_H, PAGE_W, top + STUB_H, { dash: true, gray: 0.5 }));
   return { ops, overflow };
 }

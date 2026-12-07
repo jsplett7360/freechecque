@@ -5,7 +5,7 @@
 | 1 | Foundation + federal engine + tipped-wage engine (L) | DONE (50 tests pass; see PROGRESS.md) | 2026-11-28 | see git log |
 | 2 | New repo + naming cleanup + form UI + results screen + no-income-tax states (L) | DONE (85 tests + browser QA; see PROGRESS.md) | 2026-12-05 | see git log |
 | 3 | PDF pay stubs + printable check (front/back), no required fields, quick check button, VOID, signature (L) | DONE, live 2026-12-07 (main 18bcdd3); incl. Item 3B bank numbers (MICR line, docs/PLAN-ITEM-3B.md) | 2026-12-07 | see git log |
-| 4 | New York (state, NYC and Yonkers taxes, SDI/PFL, tipped wage rules) (L) | READY (after 3) | 2026-12-07 | — |
+| 4 | New York (state, NYC and Yonkers taxes, SDI/PFL, tipped wage rules) (L) | BUILT on backup/item-4, not deployed (plan approved; 179 tests; docs/PLAN-ITEM-4.md) | 2026-12-07 | see git log |
 | 5 | Wording: for any employer in any industry, not only restaurants (S) | READY — run before 4 | 2026-12-07 | — |
 | 6 | Encrypted employer accounts: sign-up, login, recovery, locked storage (XL) | READY (after 4) | 2026-12-07 | — |
 | 7 | Saved employer profile and employees, prefill, saved pay periods (L) | READY (after 6) | 2026-12-07 | — |

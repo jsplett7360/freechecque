@@ -31,8 +31,8 @@ export function hours(r: Rat): string {
 
 /** A 0-1 rate as a percent, e.g. 0.062 -> "6.2%" (display only). */
 export function percent(r: Rat): string {
-  const x = (r.n * 10000n) / r.d; // basis points x 1 (exact for the IRS rates)
-  const s = (Number(x) / 100).toString();
+  const x = (r.n * 1000000n) / r.d; // ten-thousandths of a percent (exact for the IRS and NY rates)
+  const s = (Number(x) / 10000).toString();
   return `${s}%`;
 }
 

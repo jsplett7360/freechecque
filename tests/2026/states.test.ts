@@ -76,8 +76,10 @@ describe('state data files', () => {
     bad((o) => (o.wagePeriods[1].to = '2026-12-30'), /end on December 31/);
     bad((o) => (o.wagePeriods[0].minimumCashWageTipped = '10.99'), /must equal minimumWage/);
     bad((o) => (o.wagePeriods[0].src = 'nope'), /not listed in sources/);
-    bad((o) => (o.tippedEmployeeMonthlyTipsMoreThan = null), /exactly when the state allows a tip credit/);
+    bad((o) => (o.tippedEmployeeMonthlyTipsMoreThan = null), /must be set when the state allows a tip credit/);
     bad((o) => (o.incomeTax.type = 'flat'), /must be "none"/);
+    bad((o) => (o.incomeTax.type = 'ny'), /must be "none"/);
+    bad((o) => (o.ny = {}), /only New York/);
     bad((o) => (o.state = 'ZZ'), /not supported/);
   });
 });

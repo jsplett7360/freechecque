@@ -244,6 +244,82 @@
           <label class="check"><input type="checkbox" id="exempt" name="exempt" /> Employee wrote "Exempt" (no federal income tax withheld)</label>
         </fieldset>
 
+        <fieldset id="ny-fields" data-ny-only hidden>
+          <legend>New York</legend>
+          <p class="hint">Only for New York. Leave a choice blank to use the default named in it; every default used is listed with the results.</p>
+          <div class="row2">
+            <div class="field">
+              <label for="nyRegion">Where the employee works</label>
+              <select id="nyRegion" name="nyRegion">
+                <option value="">Not chosen (New York City used)</option>
+                <option value="nyc">New York City</option>
+                <option value="li-westchester">Long Island (Nassau, Suffolk) or Westchester</option>
+                <option value="rest">Rest of New York State</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nyJob">Job type</label>
+              <select id="nyJob" name="nyJob" aria-describedby="nyJob-hint">
+                <option value="">Not chosen (food service used)</option>
+                <option value="food-service">Food service worker (wait staff, bartender, busser, runner)</option>
+                <option value="service">Other tipped service employee (coat check, bellhop…)</option>
+                <option value="not-tipped">Not tipped</option>
+                <option value="fast-food">Fast food chain employee</option>
+              </select>
+              <p class="hint" id="nyJob-hint">Sets the New York tip credit. Fast food and non-tipped staff get no tip credit.</p>
+            </div>
+            <div class="field">
+              <label for="nyResidence">Where the employee lives</label>
+              <select id="nyResidence" name="nyResidence">
+                <option value="">Not chosen (not NYC or Yonkers)</option>
+                <option value="elsewhere">Outside New York City and Yonkers</option>
+                <option value="nyc">New York City</option>
+                <option value="yonkers">Yonkers</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="label">Yonkers</span>
+              <label class="check"><input type="checkbox" id="nyWorksInYonkers" name="nyWorksInYonkers" /> Works in Yonkers (nonresident earnings tax)</label>
+            </div>
+          </div>
+          <h3 class="sub">Form IT-2104</h3>
+          <div class="row2">
+            <div class="field">
+              <label for="nyStatus">Filing status</label>
+              <select id="nyStatus" name="nyStatus">
+                <option value="">No IT-2104 given (Single used)</option>
+                <option value="single">Single or Head of household</option>
+                <option value="married">Married</option>
+                <option value="married-single-rate">Married, but withhold at higher single rate</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nyAllowNys">Line 1: New York State allowances</label>
+              <input id="nyAllowNys" name="nyAllowNys" type="text" inputmode="numeric" />
+            </div>
+            <div class="field" data-nyc-only hidden>
+              <label for="nyAllowNyc">Line 2: New York City allowances</label>
+              <input id="nyAllowNyc" name="nyAllowNyc" type="text" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="nyExtraNys">Line 3: extra New York State ($ per paycheck)</label>
+              <input id="nyExtraNys" name="nyExtraNys" type="text" inputmode="decimal" value="0" />
+            </div>
+            <div class="field" data-nyc-only hidden>
+              <label for="nyExtraNyc">Line 4: extra New York City ($ per paycheck)</label>
+              <input id="nyExtraNyc" name="nyExtraNyc" type="text" inputmode="decimal" value="0" />
+            </div>
+            <div class="field" data-yonkers-only hidden>
+              <label for="nyExtraYonkers">Line 5: extra Yonkers ($ per paycheck)</label>
+              <input id="nyExtraYonkers" name="nyExtraYonkers" type="text" inputmode="decimal" value="0" />
+            </div>
+          </div>
+          <h3 class="sub">Paid Family Leave and disability</h3>
+          <p class="hint">Employers may, but do not have to, take these from pay. Untick one if you pay it yourself.</p>
+          <label class="check"><input type="checkbox" id="nyPfl" name="nyPfl" checked /> Deduct the employee's Paid Family Leave contribution</label>
+          <label class="check"><input type="checkbox" id="nyDbl" name="nyDbl" checked /> Deduct the employee's disability (DBL) contribution</label>
+        </fieldset>
+
         <fieldset>
           <legend>Year to date</legend>
           <div class="field">
@@ -277,8 +353,8 @@
         <ul>
           <li>Tax year 2026 only. Federal income tax uses IRS Pub. 15-T (2026), Worksheet 1A, for W-4s from 2020 or later.</li>
           <li>Social Security and Medicare are rounded to the cent each paycheck (our rule; the IRS does not set one).</li>
-          <li>No daily pay period, no pre-tax deductions (401(k), health plans), no local taxes, no employer-side taxes.</li>
-          <li>States: Florida, Nevada, Tennessee, Texas and Washington, with no state income tax. Other state deductions are listed as "not included" when they apply.</li>
+          <li>No daily pay period, no pre-tax deductions (401(k), health plans), no local taxes other than New York City and Yonkers, no employer-side taxes.</li>
+          <li>States: Florida, Nevada, Tennessee, Texas and Washington (no state income tax), and New York (state, New York City and Yonkers taxes, Paid Family Leave, disability). Other state deductions are listed as "not included" when they apply.</li>
           <li>Checks print on plain paper. The bank number line (if you fill in bank numbers) is not printed in magnetic ink, so a bank may refuse the check.</li>
         </ul>
       </details>
@@ -300,6 +376,10 @@
           <div class="field" data-nv-only hidden>
             <label data-for="daily">Hours over 8 in a single day (add up all days)</label>
             <input data-f="daily" type="text" inputmode="decimal" value="0" />
+          </div>
+          <div class="field" data-ny-only hidden>
+            <label data-for="spread">Days the workday spanned over 10 hours, start to finish (spread of hours)</label>
+            <input data-f="spread" type="text" inputmode="numeric" value="0" />
           </div>
           <div class="field" data-tips-only>
             <label data-for="cashTips">Cash tips the employee reported ($)</label>

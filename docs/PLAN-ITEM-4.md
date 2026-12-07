@@ -1,7 +1,7 @@
 # Item 4 plan: New York
 
-Status: PROPOSED (2026-12-07), waiting for owner approval. Branch backup/item-4 (from backup/item-3 =
-live main + coordination note), 145 tests pass.
+Status: APPROVED 2026-12-07 (owner: "Approve plan"). BUILT 2026-12-07 on backup/item-4, not deployed.
+179 tests pass. See "Built: what differs from the plan" at the end.
 
 ## What the user gets
 
@@ -82,3 +82,30 @@ automatically. The page says tips are included.
 
 L. About +10-15 KB of JS (tables are data). Biggest risk: typing errors in the tables, caught by the official
 examples. Nothing deploys until you approve (backup/item-4).
+
+## Built: what differs from the plan
+
+- **Tip credit when the state minimum is higher (fix in state.ts).** The old rule took the lower of the
+  federal ($5.12) and state tip credits, which would have made New York employers pay $11.88 cash instead
+  of the legal $11.35. The federal $5.12 is measured against the federal $7.25, so the combined rule is now:
+  required cash wage = the higher of federal ($2.13) and state; tip credit = minimum wage - that. Florida,
+  Texas, Tennessee, Nevada and Washington give exactly the same numbers as before (all old tests unchanged).
+- **Rounding.** Each amount is figured exactly and rounded once to the cent, half up. This matches every
+  booklet example except two booklet slips, tested with comments: NYS single semimonthly (booklet rounds
+  $12.4245 up: $258.51, ours $258.50) and NYS married semimonthly (booklet misprints 0.0707 as 0.070:
+  $248.11, ours $248.12). Yonkers resident = exact State amount x 16.75%, which is what the booklet's own
+  examples do ($599.08). Daily-payroll examples are not tested (daily pay is not supported).
+- **Method III** is chosen by the annualized net (booklet note), so a semimonthly net just under Method II's
+  last row limit can still be Method III (tested).
+- **PFL formula:** this check = the lower of 0.432% x this check and ($411.91 - 0.432% x earlier wages this
+  year), each rounded to the cent. Listed as an assumption when year-to-date wages are entered.
+- **DBL cap:** $0.60 x workweek rows; with no rows, 52 / pay periods weeks (house rule).
+- **Service employee threshold:** weekly tips / hours at least the threshold keeps the credit ("at least").
+- **2027:** no separate warning was needed: the form already refuses pay dates and workweek dates outside
+  2026 ("Only 2026 tax tables are loaded"), so no 2027 New York calculation can happen until 2027 data is added.
+- **Hourly (not tipped) staff:** a blank job type means "not tipped", with no assumption line.
+- **Pay stub:** shows "Tip credit claimed" in its notes for New York (146-2.3). Layout fix found in QA: the
+  longer New York tax list pushed the "Continued on the back" line onto the disclaimer. Now the deductions
+  table goes under the shorter column, and notes or assumptions that do not fit go to the back (all states).
+- **Size:** JS 118.9 KB (38.7 KB gzipped), +31 KB raw / +9 KB gzipped, more than the +10-15 KB estimate
+  (the NY tables and their source notes).

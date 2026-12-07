@@ -34,3 +34,15 @@ one-page PDFs, SVGs and front/back overlays for both flips; all data invented), 
 | 18 | MICR characters (Item 3B) | `node scripts/render-micr-sample.ts`; compare with AusPayNet Appendix 1 drawings | pass: all 14 sizes match Table 1; shapes match the drawings |
 | 19 | MICR line | sample check PDF in macOS Preview; tests check positions 14/33/43/45, 5/16 in, 1/8 in pitch, print band | pass; amount field (1-12) left blank |
 | 20 | Bank number privacy | type numbers, download check and full PDFs, Clear everything | pass: storage empty, numbers absent from the PDF bytes (drawn as shapes), fields and warning cleared; only JS + CSS loaded; no console errors; no horizontal scroll at 368 px or 1280 px |
+
+## Item 4 checks (New York) — result 2026-12-07
+
+| # | Check | How | Result 2026-12-07 (Item 4) |
+| --- | --- | --- | --- |
+| 21 | NY fields show only for New York | switch states; NYC allowance/extra only for NYC residents; Yonkers extra only for Yonkers | pass |
+| 22 | Wage hint follows region and job | NYC food service $11.35; rest $10.70; rest service $13.30; fast food "no tip credit" | pass |
+| 23 | NYC resident, weekly, 40 h at $11.35, $400 cash tips, 2 long days | numbers vs hand calc | pass: NYS $37.12, NYC $27.96, PFL $3.84, DBL $0.60, spread $34.00, net $285.54 |
+| 24 | Service employee, $100 tips / 40 h, works in Yonkers | threshold warning, top-up, Yonkers line | pass: top-up $114.00, Yonkers $3.90, DBL capped |
+| 25 | All-blank NY form | defaults listed under "What we assumed" | pass: 5 NY defaults listed, net $0.00 |
+| 26 | NY pay stub PDF (biweekly, Yonkers resident, 5 assumptions) | rendered PNG | pass: 7 tax rows, deductions under earnings, no overlap, rest of assumptions on the back |
+| 27 | Mobile 375 px, privacy | NY section open; results | pass: no horizontal scroll, all NY fields labelled, only JS + CSS load, storage empty, no console errors |

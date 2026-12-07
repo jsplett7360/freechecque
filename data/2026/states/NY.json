@@ -1,0 +1,336 @@
+{
+  "schemaVersion": 1,
+  "kind": "state",
+  "state": "NY",
+  "name": "New York",
+  "taxYear": 2026,
+  "sourceTitle": "NYS-50-T-NYS, NYS-50-T-NYC, NYS-50-T-Y (1/26) withholding tables; 12 NYCRR Part 146 (Hospitality Industry Wage Order); NY Workers' Compensation Board (PFL, disability)",
+  "sourceUrl": "https://www.tax.ny.gov/forms/publications/wt/nys50.htm",
+  "retrievedOn": "2026-12-07",
+  "notes": "Amounts are US dollars as decimal strings. Bracket rows are [at least, less than (null = and up), rate, amount to add], copied from the booklets' Method II tables (columns 1, 2, 4, 5; column 3 equals column 1). Values here are STATE rules; the engine combines wage rules with the federal file and uses whichever is better for the employee. The top-level wagePeriods are not in this file: New York's depend on the work region and job type (ny.wageSchedules); the loader uses the New York City food service worker schedule as the default.",
+  "sources": {
+    "nys50Nys": {
+      "title": "NYS-50-T-NYS (1/26) New York State withholding tax tables and methods: Tables A-C (deduction and exemption allowances) page 14; Method II exact calculation, single page 17, married page 19; examples pages 16 and 18; Method III top income tax rates page 22",
+      "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nys.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "nys50Nyc": {
+      "title": "NYS-50-T-NYC (1/26) New York City resident withholding: Tables A-C page 24; Method II exact calculation, single page 25, married page 26 (same rates); examples page 27",
+      "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nyc.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "nys50Y": {
+      "title": "NYS-50-T-Y (1/26) Yonkers: resident tax = New York State Method II amount x 16.75% (pages 16 and 18); nonresident earnings tax Method VII = 0.50% of wages after the exclusion in Tables II-A to II-D, no tax on line 1 (page 24)",
+      "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_y.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "it2104i": {
+      "title": "IT-2104 instructions (2026): an employee who does not file Form IT-2104 - the employer 'may use zero as your number of allowances'; lines 1-2 allowances, lines 3-5 extra New York State, New York City and Yonkers withholding",
+      "url": "https://www.tax.ny.gov/forms/current-forms/it/it2104i.htm",
+      "retrievedOn": "2026-12-07"
+    },
+    "cr146": {
+      "title": "12 NYCRR Part 146 Hospitality Industry Wage Order (CR146): 146-1.2 basic minimum wage; 146-1.3 tip credits (a) service employees with weekly average tip threshold, (b) food service workers, (c) no tip credit for fast food employees; 146-1.4 overtime; 146-1.5 call-in pay; 146-1.6 spread of hours; 146-1.7 uniform maintenance pay; 146-1.9 meal and lodging credits; 146-2.3 pay stub; 146-2.9 tipped and non-tipped work on the same day",
+      "url": "https://forms.labor.ny.gov/WP/CR146.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "part146Summary": {
+      "title": "NY DOL Hospitality Industry Minimum Wage Order summary (02/26): 2026 cash wages, tip credits and tip thresholds by region",
+      "url": "https://forms.labor.ny.gov/WP/Part146.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "p700": {
+      "title": "NY DOL P700 (12/25) New York State Minimum Wage: 01/01/2026-12/31/2026 basic minimum $17.00 New York City, $17.00 Long Island and Westchester, $16.00 remainder of state; fast food workers $17.00 / $16.00; overtime over 40 hours at 1.5 times",
+      "url": "https://dol.ny.gov/system/files/documents/2025/12/p700_12-25.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "wcbPfl2026": {
+      "title": "NY Workers' Compensation Board, 'Paid Family Leave Updates for 2026': employees contribute 0.432% of their gross wages per pay period, maximum annual contribution $411.91",
+      "url": "https://www.wcb.ny.gov/content/main/PressRe/paid-family-leave-2026.jsp",
+      "retrievedOn": "2026-12-07"
+    },
+    "wcbPflNotice": {
+      "title": "WCB form PFL-PayDeduction-notice-2026: 'The 2026 payroll contribution is 0.432% of an employee's wages each pay period and is capped at an annual maximum of $411.91'",
+      "url": "https://www.wcb.ny.gov/content/main/forms/PFLDocs/pfl-pay-deduction-notice-2026.pdf",
+      "retrievedOn": "2026-12-07"
+    },
+    "wcbDblEmployee": {
+      "title": "NY WCB Disability Benefits (employees): contribution is one half of one percent of wages, but no more than 60 cents a week (WCL sec. 209)",
+      "url": "https://www.wcb.ny.gov/content/main/DisabilityBenefits/employee-disability-benefits.jsp",
+      "retrievedOn": "2026-12-07"
+    },
+    "wcbDblEmployer": {
+      "title": "NY WCB Disability Benefits (employers): an employer is allowed, but not required, to collect disability and Paid Family Leave contributions from employees",
+      "url": "https://www.wcb.ny.gov/content/main/DisabilityBenefits/employer-disability-benefits.jsp",
+      "retrievedOn": "2026-12-07"
+    }
+  },
+  "incomeTax": {
+    "type": "ny",
+    "note": "New York State tax by the exact calculation method (Method II, or Method III for very high pay) in NYS-50-T (1/26). Employers who use the booklet's dollar-to-dollar tables may get a few cents' difference.",
+    "src": "nys50Nys",
+    "nys": {
+      "src": "nys50Nys",
+      "deductionAllowance": {
+        "single": { "weekly": "142.30", "biweekly": "284.60", "semimonthly": "308.35", "monthly": "616.70" },
+        "married": { "weekly": "152.90", "biweekly": "305.80", "semimonthly": "331.25", "monthly": "662.50" }
+      },
+      "exemptionAllowance": { "weekly": "19.25", "biweekly": "38.50", "semimonthly": "41.65", "monthly": "83.30" },
+      "brackets": {
+        "single": {
+          "weekly": [
+            ["0", "163", "0.0390", "0"],
+            ["163", "225", "0.0440", "6.38"],
+            ["225", "267", "0.0515", "9.08"],
+            ["267", "1551", "0.0540", "11.27"],
+            ["1551", "1862", "0.0590", "80.58"],
+            ["1862", "2070", "0.0703", "98.90"],
+            ["2070", "3032", "0.0753", "113.58"],
+            ["3032", "4142", "0.0640", "186.02"],
+            ["4142", "5104", "0.1144", "257.10"],
+            ["5104", "20722", "0.0735", "367.13"]
+          ],
+          "biweekly": [
+            ["0", "327", "0.0390", "0"],
+            ["327", "450", "0.0440", "12.77"],
+            ["450", "535", "0.0515", "18.15"],
+            ["535", "3102", "0.0540", "22.54"],
+            ["3102", "3723", "0.0590", "161.15"],
+            ["3723", "4140", "0.0703", "197.81"],
+            ["4140", "6063", "0.0753", "227.15"],
+            ["6063", "8285", "0.0640", "372.04"],
+            ["8285", "10208", "0.1144", "514.19"],
+            ["10208", "41444", "0.0735", "734.27"]
+          ],
+          "semimonthly": [
+            ["0", "354", "0.0390", "0"],
+            ["354", "488", "0.0440", "13.83"],
+            ["488", "579", "0.0515", "19.67"],
+            ["579", "3360", "0.0540", "24.42"],
+            ["3360", "4033", "0.0590", "174.58"],
+            ["4033", "4485", "0.0703", "214.29"],
+            ["4485", "6569", "0.0753", "246.08"],
+            ["6569", "8975", "0.0640", "403.04"],
+            ["8975", "11058", "0.1144", "557.04"],
+            ["11058", "44898", "0.0735", "795.46"]
+          ],
+          "monthly": [
+            ["0", "708", "0.0390", "0"],
+            ["708", "975", "0.0440", "27.67"],
+            ["975", "1158", "0.0515", "39.33"],
+            ["1158", "6721", "0.0540", "48.83"],
+            ["6721", "8067", "0.0590", "349.17"],
+            ["8067", "8971", "0.0703", "428.58"],
+            ["8971", "13138", "0.0753", "492.17"],
+            ["13138", "17950", "0.0640", "806.08"],
+            ["17950", "22117", "0.1144", "1114.08"],
+            ["22117", "89796", "0.0735", "1590.92"]
+          ]
+        },
+        "married": {
+          "weekly": [
+            ["0", "163", "0.0390", "0"],
+            ["163", "225", "0.0440", "6.38"],
+            ["225", "267", "0.0515", "9.08"],
+            ["267", "1551", "0.0540", "11.27"],
+            ["1551", "1862", "0.0590", "80.58"],
+            ["1862", "2070", "0.0657", "98.90"],
+            ["2070", "3032", "0.0707", "112.60"],
+            ["3032", "4068", "0.0801", "180.54"],
+            ["4068", "6215", "0.0640", "263.62"],
+            ["6215", "7177", "0.1349", "401.04"],
+            ["7177", "20722", "0.0735", "530.77"],
+            ["20722", "41449", "0.0765", "1526.33"]
+          ],
+          "biweekly": [
+            ["0", "327", "0.0390", "0"],
+            ["327", "450", "0.0440", "12.77"],
+            ["450", "535", "0.0515", "18.15"],
+            ["535", "3102", "0.0540", "22.54"],
+            ["3102", "3723", "0.0590", "161.15"],
+            ["3723", "4140", "0.0657", "197.81"],
+            ["4140", "6063", "0.0707", "225.19"],
+            ["6063", "8137", "0.0801", "361.08"],
+            ["8137", "12431", "0.0640", "527.23"],
+            ["12431", "14354", "0.1349", "802.08"],
+            ["14354", "41444", "0.0735", "1061.54"],
+            ["41444", "82898", "0.0765", "3052.65"]
+          ],
+          "semimonthly": [
+            ["0", "354", "0.0390", "0"],
+            ["354", "488", "0.0440", "13.83"],
+            ["488", "579", "0.0515", "19.67"],
+            ["579", "3360", "0.0540", "24.42"],
+            ["3360", "4033", "0.0590", "174.58"],
+            ["4033", "4485", "0.0657", "214.29"],
+            ["4485", "6569", "0.0707", "243.96"],
+            ["6569", "8815", "0.0801", "391.17"],
+            ["8815", "13467", "0.0640", "571.17"],
+            ["13467", "15550", "0.1349", "868.92"],
+            ["15550", "44898", "0.0735", "1150.00"],
+            ["44898", "89806", "0.0765", "3307.04"]
+          ],
+          "monthly": [
+            ["0", "708", "0.0390", "0"],
+            ["708", "975", "0.0440", "27.67"],
+            ["975", "1158", "0.0515", "39.33"],
+            ["1158", "6721", "0.0540", "48.83"],
+            ["6721", "8067", "0.0590", "349.17"],
+            ["8067", "8971", "0.0657", "428.58"],
+            ["8971", "13138", "0.0707", "487.92"],
+            ["13138", "17629", "0.0801", "782.33"],
+            ["17629", "26933", "0.0640", "1142.33"],
+            ["26933", "31100", "0.1349", "1737.83"],
+            ["31100", "89796", "0.0735", "2300.00"],
+            ["89796", "179613", "0.0765", "6614.08"]
+          ]
+        }
+      },
+      "methodIII": {
+        "annualFactors": { "weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12 },
+        "annualNetAtLeast": { "single": "1077550", "married": "2155350" },
+        "rates": [
+          ["5000000", "0.1045"],
+          ["25000000", "0.1110"],
+          [null, "0.1170"]
+        ]
+      }
+    },
+    "nyc": {
+      "src": "nys50Nyc",
+      "deductionAllowance": {
+        "single": { "weekly": "96.15", "biweekly": "192.30", "semimonthly": "208.35", "monthly": "416.70" },
+        "married": { "weekly": "105.75", "biweekly": "211.50", "semimonthly": "229.15", "monthly": "458.30" }
+      },
+      "exemptionAllowance": { "weekly": "19.25", "biweekly": "38.50", "semimonthly": "41.65", "monthly": "83.30" },
+      "bracketsSingleAndMarried": {
+        "weekly": [
+          ["0", "154", "0.0205", "0"],
+          ["154", "167", "0.0280", "3.15"],
+          ["167", "288", "0.0325", "3.54"],
+          ["288", "481", "0.0395", "7.46"],
+          ["481", "1154", "0.0415", "15.06"],
+          ["1154", null, "0.0425", "43.00"]
+        ],
+        "biweekly": [
+          ["0", "308", "0.0205", "0"],
+          ["308", "334", "0.0280", "6.31"],
+          ["334", "577", "0.0325", "7.08"],
+          ["577", "962", "0.0395", "14.92"],
+          ["962", "2308", "0.0415", "30.12"],
+          ["2308", null, "0.0425", "86.00"]
+        ],
+        "semimonthly": [
+          ["0", "333", "0.0205", "0"],
+          ["333", "362", "0.0280", "6.83"],
+          ["362", "625", "0.0325", "7.67"],
+          ["625", "1042", "0.0395", "16.17"],
+          ["1042", "2500", "0.0415", "32.63"],
+          ["2500", null, "0.0425", "93.17"]
+        ],
+        "monthly": [
+          ["0", "667", "0.0205", "0"],
+          ["667", "725", "0.0280", "13.67"],
+          ["725", "1250", "0.0325", "15.33"],
+          ["1250", "2083", "0.0395", "32.33"],
+          ["2083", "5000", "0.0415", "65.25"],
+          ["5000", null, "0.0425", "186.33"]
+        ]
+      }
+    },
+    "yonkers": {
+      "src": "nys50Y",
+      "residentShareOfStateTax": "0.1675",
+      "nonresidentRate": "0.0050",
+      "nonresidentExclusions": {
+        "weekly": [
+          ["0", "77", null],
+          ["77", "192", "58"],
+          ["192", "385", "38"],
+          ["385", "577", "19"],
+          ["577", null, "0"]
+        ],
+        "biweekly": [
+          ["0", "154", null],
+          ["154", "385", "115"],
+          ["385", "769", "77"],
+          ["769", "1154", "38"],
+          ["1154", null, "0"]
+        ],
+        "semimonthly": [
+          ["0", "167", null],
+          ["167", "417", "125"],
+          ["417", "833", "83"],
+          ["833", "1250", "42"],
+          ["1250", null, "0"]
+        ],
+        "monthly": [
+          ["0", "333", null],
+          ["333", "833", "250"],
+          ["833", "1667", "167"],
+          ["1667", "2500", "83"],
+          ["2500", null, "0"]
+        ]
+      }
+    }
+  },
+  "ny": {
+    "wageSchedules": [
+      { "region": "nyc", "job": "food-service", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "11.35", "maximumTipCredit": "5.65", "tipThresholdPerHour": null, "src": "cr146" },
+      { "region": "nyc", "job": "service", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "14.15", "maximumTipCredit": "2.85", "tipThresholdPerHour": "3.65", "src": "cr146" },
+      { "region": "nyc", "job": "not-tipped", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "17.00", "maximumTipCredit": "0.00", "tipThresholdPerHour": null, "src": "p700" },
+      { "region": "nyc", "job": "fast-food", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "17.00", "maximumTipCredit": "0.00", "tipThresholdPerHour": null, "src": "p700" },
+      { "region": "li-westchester", "job": "food-service", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "11.35", "maximumTipCredit": "5.65", "tipThresholdPerHour": null, "src": "cr146" },
+      { "region": "li-westchester", "job": "service", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "14.15", "maximumTipCredit": "2.85", "tipThresholdPerHour": "3.65", "src": "cr146" },
+      { "region": "li-westchester", "job": "not-tipped", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "17.00", "maximumTipCredit": "0.00", "tipThresholdPerHour": null, "src": "p700" },
+      { "region": "li-westchester", "job": "fast-food", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "17.00", "minimumCashWageTipped": "17.00", "maximumTipCredit": "0.00", "tipThresholdPerHour": null, "src": "p700" },
+      { "region": "rest", "job": "food-service", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "16.00", "minimumCashWageTipped": "10.70", "maximumTipCredit": "5.30", "tipThresholdPerHour": null, "src": "cr146" },
+      { "region": "rest", "job": "service", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "16.00", "minimumCashWageTipped": "13.30", "maximumTipCredit": "2.70", "tipThresholdPerHour": "3.40", "src": "cr146" },
+      { "region": "rest", "job": "not-tipped", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "16.00", "minimumCashWageTipped": "16.00", "maximumTipCredit": "0.00", "tipThresholdPerHour": null, "src": "p700" },
+      { "region": "rest", "job": "fast-food", "from": "2026-01-01", "to": "2026-12-31", "minimumWage": "16.00", "minimumCashWageTipped": "16.00", "maximumTipCredit": "0.00", "tipThresholdPerHour": null, "src": "p700" }
+    ],
+    "pfl": { "rate": "0.00432", "annualMaximum": "411.91", "src": "wcbPfl2026" },
+    "dbl": { "rate": "0.005", "weeklyMaximum": "0.60", "src": "wcbDblEmployee" },
+    "spreadOfHours": { "spanMoreThanHours": "10", "extraHoursAtMinimumWage": "1", "src": "cr146" }
+  },
+  "tippedEmployeeMonthlyTipsMoreThan": null,
+  "overtime": {
+    "weeklyAfterHours": "40",
+    "multiplier": "1.5",
+    "daily": null,
+    "src": "cr146"
+  },
+  "notIncluded": [
+    {
+      "label": "Call-in pay",
+      "detail": "An employee who reports for work by request must be paid for at least 3 hours for one shift (or the scheduled shift, if shorter), more for two or three shifts (146-1.5). Add it under other wages if it applies.",
+      "src": "cr146"
+    },
+    {
+      "label": "Uniform maintenance pay",
+      "detail": "If you require uniforms and do not clean them, you owe a weekly uniform maintenance amount (146-1.7). Not added here.",
+      "src": "cr146"
+    },
+    {
+      "label": "Meal and lodging credits",
+      "detail": "Credits for meals or lodging you provide (146-1.9) are not used here.",
+      "src": "cr146"
+    },
+    {
+      "label": "Tipped and non-tipped work on the same day",
+      "detail": "No tip credit is allowed for a day with non-tipped work of 2 hours or more, or more than 20% of the shift, whichever is less (146-2.9). This tool cannot see that: choose 'Not tipped' for such weeks.",
+      "src": "cr146"
+    },
+    {
+      "label": "Pay stub notice items",
+      "detail": "A New York pay stub must list hours worked, rates paid, gross wages, credits claimed (tips, meals, lodging), deductions and net wages (146-2.3). The stub here shows the tip credit in its notes; add any meal or lodging credits yourself.",
+      "src": "cr146"
+    },
+    {
+      "label": "Other local taxes and resort hotels",
+      "detail": "Only New York City and Yonkers taxes are calculated. Resort hotel rules (different tip thresholds and credits) are not covered.",
+      "src": "cr146"
+    }
+  ],
+  "localMinimumWages": null
+}

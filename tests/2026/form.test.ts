@@ -193,3 +193,72 @@ describe('no required fields (Item 3)', () => {
   });
 });
 
+
+describe('parseForm: New York', () => {
+  const nyBlank = { region: '', job: '', residence: '', worksInYonkers: false, status: '', allowNys: '', allowNyc: '', extraNys: '', extraNyc: '', extraYonkers: '', pfl: true, dbl: true };
+
+  it('an all-blank New York form uses the listed defaults', () => {
+    const r = parseForm({ ...empty(), state: 'NY' }, states, 2026);
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.value.input.ny).toEqual({
+      region: 'nyc',
+      job: 'food-service',
+      residence: 'elsewhere',
+      worksInYonkers: false,
+      status: 'single',
+      allowancesNys: 0n,
+      allowancesNyc: 0n,
+      extraNys: 0n,
+      extraNyc: 0n,
+      extraYonkers: 0n,
+      deductPfl: true,
+      deductDbl: true,
+    });
+    for (const a of [ASSUMPTION.nyRegion, ASSUMPTION.nyJob, ASSUMPTION.nyResidence, ASSUMPTION.nyStatus, ASSUMPTION.nyAllowances]) expect(r.value.assumptions).toContain(a);
+    expect(r.value.assumptions).not.toContain(ASSUMPTION.nyPflYtd);
+    // and the engine runs on it: blank wage counts as $0, topped up to $17.00 with no tips
+    const p = paycheck(r.value.input, federal, tipped);
+    expect(p.state!.taxes.map((l) => l.code)).toEqual(['ny-state', 'ny-pfl', 'ny-dbl']);
+  });
+
+  it('chosen values are used and not listed as assumptions', () => {
+    const r = parseForm(
+      {
+        ...empty(),
+        state: 'NY',
+        ytd: '1000',
+        weeks: [{ end: '2026-06-05', hours: '40', daily: '', cashTips: '300', cardTips: '', service: '', spread: '2' }],
+        ny: { ...nyBlank, region: 'rest', job: 'service', residence: 'nyc', status: 'married', allowNys: '2', allowNyc: '1', extraNyc: '3.50', pfl: false },
+      },
+      states,
+      2026,
+    );
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.value.input.ny).toMatchObject({ region: 'rest', job: 'service', residence: 'nyc', status: 'married', allowancesNys: 2n, allowancesNyc: 1n, extraNyc: d('3.50'), deductPfl: false });
+    expect(r.value.input.workweeks[0]!.spreadOfHoursDays).toBe(2n);
+    expect(r.value.assumptions.filter((a) => a.startsWith('New York') || a.includes('IT-2104') || a.includes('lives'))).toEqual([]);
+  });
+
+  it('hourly staff: blank job type is "not tipped", without an assumption', () => {
+    const r = parseForm({ ...empty(), state: 'NY', payType: 'hourly' }, states, 2026);
+    if (!r.ok) throw new Error('invalid');
+    expect(r.value.input.ny!.job).toBe('not-tipped');
+    expect(r.value.assumptions).not.toContain(ASSUMPTION.nyJob);
+  });
+
+  it('PFL with earlier pay this year lists the yearly-cap assumption', () => {
+    const r = parseForm({ ...empty(), state: 'NY', ytd: '50000' }, states, 2026);
+    expect(r.ok && r.value.assumptions).toContain(ASSUMPTION.nyPflYtd);
+  });
+
+  it('bad New York values name their fields', () => {
+    expect(errorsOf({ ...empty(), state: 'NY', ny: { ...nyBlank, allowNys: '1.5', allowNyc: '-1', extraNys: 'x' } })).toEqual(['nyAllowNys', 'nyAllowNyc', 'nyExtraNys']);
+    expect(errorsOf({ ...empty(), state: 'NY', ny: { ...nyBlank, allowNys: '100' } })).toEqual(['nyAllowNys']);
+    expect(errorsOf({ ...empty(), state: 'NY', weeks: [{ end: '', hours: '', daily: '', cashTips: '', cardTips: '', service: '', spread: '8' }] })).toEqual(['week-1-spread']);
+  });
+
+  it('New York fields are ignored for other states', () => {
+    const r = parseForm({ ...valid(), ny: { ...nyBlank, allowNys: 'junk' }, weeks: valid().weeks.map((w) => ({ ...w, spread: '9' })) }, states, 2026);
+    expect(r.ok && r.value.input.ny).toBe(undefined);
+  });
+});

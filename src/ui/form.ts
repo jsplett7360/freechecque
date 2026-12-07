@@ -14,7 +14,17 @@ import {
   STATE_CODES,
   FILING_STATUSES,
   PAY_FREQUENCIES,
+  NY_DEFAULTS,
+  NY_FILING_STATUSES,
+  NY_JOBS,
+  NY_REGIONS,
+  NY_RESIDENCES,
   type Cents,
+  type NyFilingStatus,
+  type NyJob,
+  type NyOptions,
+  type NyRegion,
+  type NyResidence,
   type FilingStatus,
   type PayFrequency,
   type PaycheckInput,
@@ -29,6 +39,24 @@ export interface WeekValues {
   cashTips: string;
   cardTips: string;
   service: string;
+  /** New York: days the workday spanned more than 10 hours. */
+  spread?: string;
+}
+
+/** New York fields (shown only when New York is chosen). */
+export interface NyValues {
+  region: string;
+  job: string;
+  residence: string;
+  worksInYonkers: boolean;
+  status: string;
+  allowNys: string;
+  allowNyc: string;
+  extraNys: string;
+  extraNyc: string;
+  extraYonkers: string;
+  pfl: boolean;
+  dbl: boolean;
 }
 
 export interface FormValues {
@@ -53,6 +81,7 @@ export interface FormValues {
   exempt: boolean;
   ytd: string;
   deductions: { label: string; amount: string }[];
+  ny?: NyValues;
 }
 
 export interface FieldError {
@@ -90,6 +119,12 @@ export const ASSUMPTION = {
   noFilingStatus: 'No filing status: Single or Married filing separately (IRS rule when there is no Form W-4).',
   noYtd: 'Year-to-date wages blank: $0 used (Social Security cap and Additional Medicare assume no earlier pay this year).',
   noDeductionLabel: (n: number): string => `Deduction ${n} has no label.`,
+  nyRegion: 'New York work region not chosen: New York City used (the highest minimum wage, so pay is never short).',
+  nyJob: 'New York job type not chosen: food service worker (wait staff, bartender, busser) used for the tip credit.',
+  nyResidence: 'Where the employee lives not chosen: outside New York City and Yonkers (no city resident tax).',
+  nyStatus: 'No Form IT-2104: Single used for New York withholding (our choice, as for a missing W-4).',
+  nyAllowances: 'IT-2104 allowances blank: 0 used (IT-2104 instructions: with no IT-2104 the employer may use zero).',
+  nyPflYtd: 'Paid Family Leave yearly maximum: earlier checks this year are assumed to have had Paid Family Leave deducted at the same rate.',
 } as const;
 
 export const MAX_WEEKS = 6;
@@ -98,6 +133,22 @@ const MAX_MONEY = 100_000_00n; // $100,000.00 per field: a typo guard, not a tax
 const MAX_HOURS = rat(168n); // hours in a week
 
 export const weekFieldId = (i: number, f: keyof WeekValues): string => `week-${i + 1}-${f}`;
+/** Element ids of the New York fields. */
+export const NY_FIELD = {
+  region: 'nyRegion',
+  job: 'nyJob',
+  residence: 'nyResidence',
+  worksInYonkers: 'nyWorksInYonkers',
+  status: 'nyStatus',
+  allowNys: 'nyAllowNys',
+  allowNyc: 'nyAllowNyc',
+  extraNys: 'nyExtraNys',
+  extraNyc: 'nyExtraNyc',
+  extraYonkers: 'nyExtraYonkers',
+  pfl: 'nyPfl',
+  dbl: 'nyDbl',
+} as const satisfies Record<keyof NyValues, string>;
+const MAX_ALLOWANCES = 99n; // typo guard (IT-2104 has two-digit boxes)
 export const deductionFieldId = (i: number, f: 'label' | 'amount'): string => `deduction-${i + 1}-${f}`;
 
 /** Weeks a pay period usually covers, for the default number of workweek rows. */
@@ -146,6 +197,18 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
       return '';
     }
     return t;
+  };
+  /** Blank counts as 0; whole numbers from 0 to max. */
+  const count = (field: string, raw: string | undefined, label: string, maxN: bigint): bigint => {
+    const s = (raw ?? '').trim();
+    if (s === '') return 0n;
+    if (!/^\d{1,3}$/.test(s)) {
+      err(field, `${cap(label)} must be a whole number like 0, 1 or 2.`);
+      return 0n;
+    }
+    const n = BigInt(s);
+    if (n > maxN) err(field, `${cap(label)} cannot be more than ${maxN}.`);
+    return n;
   };
   const assumptions: string[] = [];
 
@@ -208,9 +271,18 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
     const cashTips = payType === 'tipped' ? money(id('cashTips'), w.cashTips, `cash tips in workweek ${i + 1}`) : 0n;
     const cardTips = payType === 'tipped' ? money(id('cardTips'), w.cardTips, `card tips in workweek ${i + 1}`) : 0n;
     const serviceCharges = money(id('service'), w.service, `service charges in workweek ${i + 1}`);
+    const spreadOfHoursDays = state?.ny ? count(id('spread'), w.spread, `days over 10 hours in workweek ${i + 1}`, 7n) : 0n;
     cashTipsTotal += cashTips;
     cardTipsTotal += cardTips;
-    return { hoursWorked, cashRatePerHour: rate, tipsReceived: cashTips + cardTips, serviceCharges, ...(end ? { endDate: end } : {}), ...(hoursOverDailyLimit !== undefined ? { hoursOverDailyLimit } : {}) };
+    return {
+      hoursWorked,
+      cashRatePerHour: rate,
+      tipsReceived: cashTips + cardTips,
+      serviceCharges,
+      ...(end ? { endDate: end } : {}),
+      ...(hoursOverDailyLimit !== undefined ? { hoursOverDailyLimit } : {}),
+      ...(spreadOfHoursDays > 0n ? { spreadOfHoursDays } : {}),
+    };
   });
   if (usedWeekDefault) assumptions.push(ASSUMPTION.noWeekDate(weekDateDefault));
 
@@ -229,6 +301,38 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
   };
   const ytdWagesBefore = money('ytd', v.ytd, 'year-to-date wages');
   if (v.ytd.trim() === '') assumptions.push(ASSUMPTION.noYtd);
+
+  // New York (IT-2104, region, job type). Each blank choice gets a listed default.
+  let ny: NyOptions | undefined;
+  if (state?.ny) {
+    const n = v.ny ?? { region: '', job: '', residence: '', worksInYonkers: false, status: '', allowNys: '', allowNyc: '', extraNys: '', extraNyc: '', extraYonkers: '', pfl: true, dbl: true };
+    const pick = <T extends string>(list: readonly T[], raw: string, dflt: T, note: string | null): T => {
+      if ((list as readonly string[]).includes(raw)) return raw as T;
+      if (note) assumptions.push(note);
+      return dflt;
+    };
+    const region = pick<NyRegion>(NY_REGIONS, n.region, NY_DEFAULTS.region, ASSUMPTION.nyRegion);
+    // Hourly (not tipped) staff: the job type only matters for the tip credit, which is off anyway.
+    const job = pick<NyJob>(NY_JOBS, n.job, payType === 'hourly' ? 'not-tipped' : NY_DEFAULTS.job, payType === 'hourly' ? null : ASSUMPTION.nyJob);
+    const residence = pick<NyResidence>(NY_RESIDENCES, n.residence, NY_DEFAULTS.residence, ASSUMPTION.nyResidence);
+    const status = pick<NyFilingStatus>(NY_FILING_STATUSES, n.status, NY_DEFAULTS.status, ASSUMPTION.nyStatus);
+    if (n.allowNys.trim() === '' || (residence === 'nyc' && n.allowNyc.trim() === '')) assumptions.push(ASSUMPTION.nyAllowances);
+    ny = {
+      region,
+      job,
+      residence,
+      worksInYonkers: n.worksInYonkers,
+      status,
+      allowancesNys: count(NY_FIELD.allowNys, n.allowNys, 'New York State allowances', MAX_ALLOWANCES),
+      allowancesNyc: count(NY_FIELD.allowNyc, n.allowNyc, 'New York City allowances', MAX_ALLOWANCES),
+      extraNys: money(NY_FIELD.extraNys, n.extraNys, 'extra New York State withholding'),
+      extraNyc: residence === 'nyc' ? money(NY_FIELD.extraNyc, n.extraNyc, 'extra New York City withholding') : 0n,
+      extraYonkers: residence === 'yonkers' || n.worksInYonkers ? money(NY_FIELD.extraYonkers, n.extraYonkers, 'extra Yonkers withholding') : 0n,
+      deductPfl: n.pfl,
+      deductDbl: n.dbl,
+    };
+    if (n.pfl && ytdWagesBefore > 0n) assumptions.push(ASSUMPTION.nyPflYtd);
+  }
 
   // Deductions: a row with neither label nor amount is ignored.
   if (v.deductions.length > MAX_DEDUCTIONS) err('add-deduction', `At most ${MAX_DEDUCTIONS} deductions.`);
@@ -253,6 +357,7 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
         ytdWagesBefore,
         workweeks,
         ...(state ? { state } : {}),
+        ...(ny ? { ny } : {}),
         deductions,
         tipCredit: payType === 'tipped',
         tips: {

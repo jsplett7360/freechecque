@@ -75,3 +75,13 @@
 
 ## 2026-12-07 — prompt engineer: scope change, queued Items 5-7
 - Any-industry wording (5); encrypted accounts (6); saved employees and pay periods (7). Owner chose full SSN storage after the lower-risk options were offered.
+
+## 2026-12-07 — builder: Item 4 New York built (plan approved), on backup/item-4
+- Data: data/2026/states/NY.json from NYS-50-T-NYS/NYC/Y (1/26), IT-2104 instructions, 12 NYCRR Part 146 (CR146), DOL Part 146 summary (02/26), P700 (12/25), WCB PFL 2026 page and notice, WCB disability pages. Loader checks every bracket row against the previous one (within $1), Table A = Table B + n x Table C, Method II's last row against the Method III threshold, and all 12 region/job wage schedules.
+- Engine (src/engine/ny.ts): NYS Method II/III, NYC, Yonkers resident (x 16.75%) and nonresident (0.50% after exclusion), IT-2104 extras, PFL with the $411.91 yearly cap, DBL $0.60 a week. Taken after federal taxes, before after-tax deductions; shortfalls warn.
+- Wage rules: region (NYC / Long Island & Westchester / rest) x job (food service, service, not tipped, fast food); service employees below the weekly tip threshold get no credit that week; spread-of-hours pay (one hour at the basic minimum per day over 10 hours).
+- Fix: combined federal + state tip credit now uses the higher required cash wage (the old "lower credit" rule would have required $11.88 instead of NY's $11.35). No change for the five earlier states.
+- UI: New York section (shown only for NY) with listed defaults; separate result and stub lines; "Not included for New York" list; stub notes the tip credit claimed.
+- Stub layout fix found in QA (all states): deductions go under the shorter column; notes/assumptions that do not fit continue on the back instead of overlapping the disclaimer.
+- Tests: 179 pass (34 new; every NYS, NYC and Yonkers booklet example for weekly/semimonthly/monthly, two booklet slips documented). Typecheck clean; check-bundle OK; JS 118.9 KB (38.7 KB gz).
+- Browser QA rows 21-27 pass. Waiting on: deploy approval.

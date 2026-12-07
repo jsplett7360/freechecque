@@ -4,12 +4,13 @@
 import { add, ZERO, type Cents, type PaycheckResult, type Rat } from '../engine/index.ts';
 import type { CheckData, StubData, StubRow } from '../pdf/index.ts';
 import type { Parsed } from './form.ts';
-import { WARNING_TEXT } from './text.ts';
+import { STATE_TAX_LABEL, WARNING_TEXT } from './text.ts';
 import { dateText, hours, usd } from './format.ts';
 
 const STUB_LABEL: Record<PaycheckResult['earnings'][number]['code'], string> = {
   regular: 'Regular pay',
   overtime: 'Overtime pay',
+  'spread-of-hours': 'Spread of hours pay',
   'minimum-wage-shortfall': 'Minimum wage top-up',
   'tip-make-up': 'Tip credit make-up',
   'service-charges': 'Service charges (wages)',
@@ -27,9 +28,19 @@ export function checkDate(iso: string): string {
 
 const shortDate = (iso: string): string => (iso ? dateText(iso) : '');
 
+/** State and local taxes and contributions withheld (New York; 0 elsewhere). */
+export function stateWithheld(r: PaycheckResult): Cents {
+  return (r.state?.taxes ?? []).reduce((s, l) => s + l.withheld, 0n);
+}
+
+/** State and local amounts due but not withheld (pay too small). */
+export function stateUncollected(r: PaycheckResult): Cents {
+  return (r.state?.taxes ?? []).reduce((s, l) => s + (l.due - l.withheld), 0n);
+}
+
 export function withheldTotal(r: PaycheckResult): Cents {
   const t = r.taxesWithheld;
-  return t.federalIncomeTax + t.socialSecurity + t.medicare + t.additionalMedicare;
+  return t.federalIncomeTax + t.socialSecurity + t.medicare + t.additionalMedicare + stateWithheld(r);
 }
 
 export function stubData(r: PaycheckResult, p: Parsed, checkNo: string): StubData {
@@ -46,11 +57,18 @@ export function stubData(r: PaycheckResult, p: Parsed, checkNo: string): StubDat
     { label: 'Medicare', amount: usd(t.medicare) },
   ];
   if (r.taxesDue.additionalMedicare > 0n) taxes.push({ label: 'Additional Medicare', amount: usd(t.additionalMedicare) });
-  taxes.push(r.state ? { label: `${r.state.name} state income tax`, amount: usd(r.state.incomeTax) } : { label: 'State taxes', amount: 'not calculated' });
+  if (r.state && r.state.taxes.length > 0) {
+    for (const l of r.state.taxes) taxes.push({ label: STATE_TAX_LABEL[l.code], amount: usd(l.withheld) });
+  } else {
+    taxes.push(r.state ? { label: `${r.state.name} state income tax`, amount: usd(r.state.incomeTax) } : { label: 'State taxes', amount: 'not calculated' });
+  }
 
   const notes: string[] = [`Year-to-date gross after this check: ${usd(input.ytdWagesBefore + r.grossWages)}.`];
+  // New York pay stubs must show the tip credit claimed (12 NYCRR 146-2.3).
+  const tipCredit = r.workweeks.reduce((s, w) => s + w.tipCreditTaken, 0n);
+  if (r.state?.ny && tipCredit > 0n) notes.push(`Tip credit claimed: ${usd(tipCredit)}.`);
   const u = r.uncollected;
-  const uncollected = u.federalIncomeTax + u.socialSecurity + u.medicare + u.additionalMedicare;
+  const uncollected = u.federalIncomeTax + u.socialSecurity + u.medicare + u.additionalMedicare + stateUncollected(r);
   if (uncollected > 0n) notes.push(`Taxes not withheld because the pay was too small: ${usd(uncollected)}.`);
 
   return {

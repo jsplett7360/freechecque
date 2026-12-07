@@ -3,9 +3,9 @@
  * nothing typed is written anywhere except the page itself, and "Clear everything" wipes it.
  */
 import './styles.css';
-import { paycheck, STATE_CODES, formatCents, type PayFrequency } from '../engine/index.ts';
+import { effectiveWageRules, paycheck, stateForJob, STATE_CODES, formatCents, NY_DEFAULTS, NY_JOBS, NY_REGIONS, type NyJob, type NyRegion, type PayFrequency } from '../engine/index.ts';
 import { federal, states, tipped, TAX_YEAR } from './data.ts';
-import { DEFAULT_WEEKS, MAX_DEDUCTIONS, MAX_WEEKS, deductionFieldId, parseForm, weekFieldId, type FieldError, type FormValues, type WeekValues } from './form.ts';
+import { DEFAULT_WEEKS, MAX_DEDUCTIONS, MAX_WEEKS, NY_FIELD, deductionFieldId, parseForm, weekFieldId, type FieldError, type FormValues, type WeekValues } from './form.ts';
 import { renderResults } from './results.ts';
 import { downloadForPay, fillFromPay, initCheck, resetCheck } from './check.ts';
 import { dateText } from './format.ts';
@@ -15,6 +15,7 @@ const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document): T =
   if (!el) throw new Error(`missing ${sel}`);
   return el;
 };
+const byId = <T extends HTMLElement>(id: string): T => $<T>(`#${id}`);
 const form = $<HTMLFormElement>('#pay-form');
 const weeksBox = $('#weeks');
 const dedBox = $('#deductions');
@@ -31,7 +32,7 @@ for (const code of STATE_CODES) {
   stateSel.append(new Option(s.name, code));
 }
 
-const WEEK_FIELDS: (keyof WeekValues)[] = ['end', 'hours', 'daily', 'cashTips', 'cardTips', 'service'];
+const WEEK_FIELDS: (keyof WeekValues)[] = ['end', 'hours', 'daily', 'cashTips', 'cardTips', 'service', 'spread'];
 
 function addRow(box: HTMLElement, templateId: string, idFor: (f: string) => string, n: number): void {
   const t = $<HTMLTemplateElement>(`#${templateId}`);
@@ -80,7 +81,13 @@ function syncVisibility(): void {
   $('#cardTipsPaidAtShift').closest('label')!.hidden = !tippedPay;
   const daily = s?.overtime.daily != null;
   for (const el of document.querySelectorAll<HTMLElement>('[data-nv-only]')) el.hidden = !daily;
-  // Rate hint from the data: the minimum for the latest period of the year.
+  const isNy = s?.ny != null;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ny-only]')) el.hidden = !isNy;
+  const residence = byId<HTMLSelectElement>(NY_FIELD.residence).value;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-nyc-only]')) el.hidden = residence !== 'nyc';
+  const yonkers = residence === 'yonkers' || byId<HTMLInputElement>(NY_FIELD.worksInYonkers).checked;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-yonkers-only]')) el.hidden = !yonkers;
+  // Rate hint from the data: the minimum for the latest period of the year (New York: the chosen region and job).
   const hint = $('[data-rate-hint]');
   if (!s) {
     hint.textContent = tippedPay
@@ -88,15 +95,23 @@ function syncVisibility(): void {
       : `Federal minimum wage $${formatCents(tipped.minimumWage)}. Blank counts as $0 and is topped up to the minimum.`;
     return;
   }
-  const latest = s.wagePeriods[s.wagePeriods.length - 1]!;
-  const min = latest.minimumWage > tipped.minimumWage ? latest.minimumWage : tipped.minimumWage;
-  const credit = latest.maximumTipCredit < tipped.maximumTipCredit ? latest.maximumTipCredit : tipped.maximumTipCredit;
-  const since = s.wagePeriods.length > 1 ? ` (from ${dateText(latest.from)})` : '';
+  const region = byId<HTMLSelectElement>(NY_FIELD.region).value;
+  const job = byId<HTMLSelectElement>(NY_FIELD.job).value;
+  const sj = stateForJob(
+    s,
+    (NY_REGIONS as readonly string[]).includes(region) ? (region as NyRegion) : NY_DEFAULTS.region,
+    (NY_JOBS as readonly string[]).includes(job) ? (job as NyJob) : NY_DEFAULTS.job,
+  );
+  const latest = sj.wagePeriods[sj.wagePeriods.length - 1]!;
+  const rules = effectiveWageRules(tipped, sj, latest.to);
+  const min = rules.minimumWage;
+  const credit = rules.maximumTipCredit;
+  const since = sj.wagePeriods.length > 1 ? ` (from ${dateText(latest.from)})` : '';
   hint.textContent =
     tippedPay && credit > 0n
       ? `${s.name} minimum wage $${formatCents(min)}${since}. With a tip credit, the cash wage can be as low as $${formatCents(min - credit)}.`
       : tippedPay
-        ? `${s.name} minimum wage $${formatCents(min)}${since}. ${s.name} allows no tip credit: tipped staff get the full minimum wage before tips.`
+        ? `${s.name} minimum wage $${formatCents(min)}${since}. ${isNy ? 'No tip credit for this job type' : `${s.name} allows no tip credit`}: tipped staff get the full minimum wage before tips.`
         : `${s.name} minimum wage $${formatCents(min)}${since}.`;
 }
 
@@ -134,6 +149,20 @@ function readValues(): FormValues {
     exempt: chk('exempt'),
     ytd: val('ytd'),
     deductions,
+    ny: {
+      region: val(NY_FIELD.region),
+      job: val(NY_FIELD.job),
+      residence: val(NY_FIELD.residence),
+      worksInYonkers: chk(NY_FIELD.worksInYonkers),
+      status: val(NY_FIELD.status),
+      allowNys: val(NY_FIELD.allowNys),
+      allowNyc: val(NY_FIELD.allowNyc),
+      extraNys: val(NY_FIELD.extraNys),
+      extraNyc: val(NY_FIELD.extraNyc),
+      extraYonkers: val(NY_FIELD.extraYonkers),
+      pfl: chk(NY_FIELD.pfl),
+      dbl: chk(NY_FIELD.dbl),
+    },
   };
 }
 
@@ -225,6 +254,7 @@ $('#clear').addEventListener('click', () => {
   window.scrollTo(0, 0);
 });
 stateSel.addEventListener('change', syncVisibility);
+for (const id of [NY_FIELD.region, NY_FIELD.job, NY_FIELD.residence, NY_FIELD.worksInYonkers]) byId(id).addEventListener('change', syncVisibility);
 freqSel.addEventListener('change', () => setWeeks(DEFAULT_WEEKS[freqSel.value as PayFrequency] ?? 1));
 for (const r of form.querySelectorAll('input[name="payType"]')) r.addEventListener('change', syncVisibility);
 

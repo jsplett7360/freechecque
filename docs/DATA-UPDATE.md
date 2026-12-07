@@ -48,6 +48,14 @@ are a new `wagePeriods` row (Florida changes on September 30). For each state, e
   /state/minimum-wage/tipped).
 - **No-income-tax sources:** WA DOR (note the 9.9% tax on income over $1 million starting January 1, 2028; that is not wage withholding, but
   re-check it), the FL/TX/NV constitutions, and TN Revenue GEN-34.
+- **NY:** tax.ny.gov withholding publications (NYS-50-T-NYS, -NYC, -Y for the new year: Tables A-C, Method II
+  brackets for single and married, Method III rates and threshold, Yonkers 16.75% / 0.50% and exclusions);
+  12 NYCRR Part 146 at forms.labor.ny.gov/WP/CR146.pdf (dol.ny.gov links may 403 for automated reads) and the
+  P700 minimum wage notice (minimum wage, cash wage, tip credit, service-employee tip threshold, by region);
+  WCB Paid Family Leave press release for the year (rate and yearly maximum) and the disability pages ($0.60 a
+  week). paidfamilyleave.ny.gov shows a bot check: open it in a normal browser. The loader checks bracket
+  continuity, so a typo in one row fails `npm test`. The tests in tests/2026/ny.test.ts use the booklet's worked
+  examples: copy them for the new year.
 - Bump `retrievedOn` in each file, run `npm test`, `npm run build`, `npm run check-bundle`.
 
 ## Known gaps (update as they are resolved)

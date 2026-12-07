@@ -6,3 +6,4 @@ export * from './fica.ts';
 export * from './tipped-wage.ts';
 export * from './paycheck.ts';
 export * from './state.ts';
+export * from './ny.ts';

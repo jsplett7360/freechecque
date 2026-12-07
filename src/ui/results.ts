@@ -2,10 +2,11 @@
  * Results screen. Built with createElement/textContent only (never innerHTML), so typed names cannot
  * inject markup. Every tax line says the rule behind it.
  */
-import { fica, add, ZERO, type PaycheckResult, type Rat } from '../engine/index.ts';
+import { fica, add, ZERO, type NyTaxCode, type PaycheckResult, type Rat } from '../engine/index.ts';
 import type { Parsed } from './form.ts';
 import { federal } from './data.ts';
-import { EARNINGS_LABEL, EARNINGS_NOTE, FILING_LABEL, FREQUENCY_LABEL, WARNING_TEXT } from './text.ts';
+import { EARNINGS_LABEL, EARNINGS_NOTE, FILING_LABEL, FREQUENCY_LABEL, NY_STATUS_LABEL, STATE_TAX_LABEL, WARNING_TEXT } from './text.ts';
+import { stateWithheld, stateUncollected } from './stub-data.ts';
 import { dateText, hours, percent, usd, usdRate } from './format.ts';
 
 type Child = Node | string | null | undefined | false;
@@ -68,15 +69,19 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed,
   if (r.taxesDue.additionalMedicare > 0n) {
     taxRows.push(['Additional Medicare', usd(r.taxesWithheld.additionalMedicare), `${percent(fd.additionalMedicareRate)} of ${usd(f.additionalMedicareWages)}: wages over ${usd(fd.additionalMedicareThreshold)} this year`]);
   }
-  taxRows.push(
-    st
-      ? [`${st.name} state income tax`, usd(st.incomeTax), h('span', {}, `${st.incomeTaxNote} `, ext(st.incomeTaxSource.url, 'Source'))]
-      : ['State taxes', 'not calculated', 'No state chosen: only federal taxes and federal wage rules are used.'],
-  );
+  if (st && st.taxes.length > 0) {
+    for (const l of st.taxes) taxRows.push([STATE_TAX_LABEL[l.code], usd(l.withheld), stateTaxWhy(r, p, l.code)]);
+  } else {
+    taxRows.push(
+      st
+        ? [`${st.name} state income tax`, usd(st.incomeTax), h('span', {}, `${st.incomeTaxNote} `, ext(st.incomeTaxSource.url, 'Source'))]
+        : ['State taxes', 'not calculated', 'No state chosen: only federal taxes and federal wage rules are used.'],
+    );
+  }
 
-  const withheld = r.taxesWithheld.federalIncomeTax + r.taxesWithheld.socialSecurity + r.taxesWithheld.medicare + r.taxesWithheld.additionalMedicare;
+  const withheld = r.taxesWithheld.federalIncomeTax + r.taxesWithheld.socialSecurity + r.taxesWithheld.medicare + r.taxesWithheld.additionalMedicare + stateWithheld(r);
   const unc = r.uncollected;
-  const uncTotal = unc.federalIncomeTax + unc.socialSecurity + unc.medicare + unc.additionalMedicare;
+  const uncTotal = unc.federalIncomeTax + unc.socialSecurity + unc.medicare + unc.additionalMedicare + stateUncollected(r);
 
   const paid = r.employerPaidWages + (input.tips.paidOnThisCheck ?? 0n);
 
@@ -131,8 +136,11 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed,
     if (unc.socialSecurity > 0n) lines.push(['Social Security', usd(unc.socialSecurity), unc.w2Box12CodeA > 0n ? `On tips: report ${usd(unc.w2Box12CodeA)} on Form W-2, box 12, code A.` : '']);
     if (unc.medicare > 0n) lines.push(['Medicare', usd(unc.medicare), unc.w2Box12CodeB > 0n ? `On tips: report ${usd(unc.w2Box12CodeB)} on Form W-2, box 12, code B.` : '']);
     if (unc.additionalMedicare > 0n) lines.push(['Additional Medicare', usd(unc.additionalMedicare), 'Not reported in box 12.']);
+    for (const l of st?.taxes ?? []) {
+      if (l.withheld < l.due) lines.push([STATE_TAX_LABEL[l.code], usd(l.due - l.withheld), 'Not enough pay left after federal taxes. Collect it later or pay it yourself; check with the state.']);
+    }
     nodes.push(
-      h('div', { class: 'callout' }, h('p', {}, 'The pay on this check was not enough to withhold every tax. The IRS order is: taxes on wages first, then Social Security and Medicare on tips, then income tax on tips (Pub. 15, section 6).')),
+      h('div', { class: 'callout' }, h('p', {}, `The pay on this check was not enough to withhold every tax. The IRS order is: taxes on wages first, then Social Security and Medicare on tips, then income tax on tips (Pub. 15, section 6).${st && st.taxes.length > 0 ? ' State and local amounts are taken after the federal ones.' : ''}`)),
       table('Taxes not withheld', ['Tax', 'Amount', 'What to do'], lines),
     );
   }
@@ -185,6 +193,56 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed,
   );
 
   target.replaceChildren(...nodes.filter((n): n is Node | string => n !== null && n !== undefined && n !== false));
+}
+
+/** The "why" text for one state or local tax line (New York). */
+function stateTaxWhy(r: PaycheckResult, p: Parsed, code: NyTaxCode): Child {
+  const sd = p.input.state;
+  const d = r.state?.ny;
+  if (!sd || !d || sd.incomeTax.type !== 'ny' || !sd.ny) return '';
+  const it = sd.incomeTax;
+  const o = d.options;
+  const f = p.input.frequency;
+  const src = (id: string): Child => {
+    const s = sd.sources[id];
+    return s ? ext(s.url, 'Source') : null;
+  };
+  const m = o.status === 'married' ? 'married' : 'single';
+  const extra = (c: bigint): string => (c > 0n ? ` + ${usd(c)} extra (IT-2104)` : '');
+  const gross = r.grossWages;
+  if (code === 'ny-state') {
+    const allow = it.nys.deductionAllowance[m][f] + o.allowancesNys * it.nys.exemptionAllowance[f];
+    const how = d.nys.method === 'III' ? 'top-rate method (Method III)' : 'exact calculation (Method II)';
+    return h('span', {}, `NYS-50-T-NYS (2026) ${how}: ${usd(gross)} wages + tips − ${usd(allow)} allowances = ${usd(d.nys.netWages)} · IT-2104: ${NY_STATUS_LABEL[o.status]}, ${o.allowancesNys} allowances${extra(o.extraNys)} `, src(it.nys.src));
+  }
+  if (code === 'nyc' && d.nyc) {
+    const allow = it.nyc.deductionAllowance[m][f] + o.allowancesNyc * it.nyc.exemptionAllowance[f];
+    return h('span', {}, `New York City resident, NYS-50-T-NYC (2026): ${usd(gross)} − ${usd(allow)} allowances = ${usd(d.nyc.netWages)} · ${o.allowancesNyc} NYC allowances${extra(o.extraNyc)} `, src(it.nyc.src));
+  }
+  if (code === 'yonkers-resident') {
+    return h('span', {}, `Yonkers resident: ${percent(it.yonkers.residentShareOfStateTax)} of the New York State amount${extra(o.extraYonkers)} `, src(it.yonkers.src));
+  }
+  if (code === 'yonkers-nonresident') {
+    const rate = percent(it.yonkers.nonresidentRate);
+    const t =
+      d.yonkersExclusion === null
+        ? 'Works in Yonkers: pay too low this period for the nonresident tax'
+        : d.yonkersExclusion === 0n
+          ? `Works in Yonkers: ${rate} of ${usd(gross)} (no exclusion at this pay)`
+          : `Works in Yonkers: ${rate} of ${usd(gross)} − ${usd(d.yonkersExclusion)} exclusion`;
+    return h('span', {}, `${t}${extra(o.extraYonkers)} `, src(it.yonkers.src));
+  }
+  if (code === 'ny-pfl') {
+    const cap = d.pflCapped ? ` · reached the ${usd(sd.ny.pfl.annualMaximum)} yearly maximum` : '';
+    return h('span', {}, `${percent(sd.ny.pfl.rate)} of ${usd(gross)} (wages + tips)${cap} `, src(sd.ny.pfl.src));
+  }
+  if (code === 'ny-dbl') {
+    const t = d.dblCapped
+      ? `${percent(sd.ny.dbl.rate)} of ${usd(gross)} is more than the ${usd(sd.ny.dbl.weeklyMaximum)}-a-week maximum, so the maximum was used`
+      : `${percent(sd.ny.dbl.rate)} of ${usd(gross)} (at most ${usd(sd.ny.dbl.weeklyMaximum)} a week)`;
+    return h('span', {}, `${t} `, src(sd.ny.dbl.src));
+  }
+  return '';
 }
 
 function pdfButtons(a: ResultActions): HTMLElement {
