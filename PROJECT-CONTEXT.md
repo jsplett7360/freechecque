@@ -11,6 +11,10 @@ A free, static website where any US restaurant owner enters one employee's pay d
 - Brand name: **FreeChecque** (decided 2026-11-29; replaces the working name). Use it in the page title, header and every PDF. Keep the "cque" spelling in all URLs and copy.
 - Superseded: .today domains dropped for renewal cost.
 
+## Owner decisions 2026-12-07 (supersede older text below)
+- For any employer in any industry; tips are one supported case.
+- Optional encrypted accounts (email + password, data encrypted in the browser, server cannot read it) with saved employer profile, employees (full SSN, printed as last 4 only) and pay runs. The "no accounts / no storage" rules now apply to guest use only.
+
 ## Layout & key files (planned, nothing built yet)
 - `data/<taxYear>/` dated tax and wage tables as JSON, each with `taxYear`, `sourceUrl`, `sourceTitle`, `retrievedOn`. No tax numbers in UI code.
 - `src/engine/` pure calculation functions (no DOM), unit tested.

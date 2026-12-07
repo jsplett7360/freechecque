@@ -72,3 +72,6 @@
 - Alignment test gained a bank-line ruler (positions 14-43). Tests: 145 pass (8 new); typecheck clean; check-bundle OK; JS 87.6 KB (29.4 KB gz).
 - Waiting on: deploy approval (merge backup/item-3 to main).
 - Deployed 2026-12-07 (owner: "Yes, deploy"): main fast-forwarded to 18bcdd3, live in ~50 s. Live check: 8 security headers, 404 for unknown paths, http 301, only JS + CSS load, check PDF has the MICR line and no bank numbers as text, storage empty, Clear wipes the fields, no console errors.
+
+## 2026-12-07 — prompt engineer: scope change, queued Items 5-7
+- Any-industry wording (5); encrypted accounts (6); saved employees and pay periods (7). Owner chose full SSN storage after the lower-risk options were offered.

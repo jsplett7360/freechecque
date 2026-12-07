@@ -6,6 +6,9 @@
 | 2 | New repo + naming cleanup + form UI + results screen + no-income-tax states (L) | DONE (85 tests + browser QA; see PROGRESS.md) | 2026-12-05 | see git log |
 | 3 | PDF pay stubs + printable check (front/back), no required fields, quick check button, VOID, signature (L) | DONE, live 2026-12-07 (main 18bcdd3); incl. Item 3B bank numbers (MICR line, docs/PLAN-ITEM-3B.md) | 2026-12-07 | see git log |
 | 4 | New York (state, NYC and Yonkers taxes, SDI/PFL, tipped wage rules) (L) | READY (after 3) | 2026-12-07 | — |
+| 5 | Wording: for any employer in any industry, not only restaurants (S) | READY — run before 4 | 2026-12-07 | — |
+| 6 | Encrypted employer accounts: sign-up, login, recovery, locked storage (XL) | READY (after 4) | 2026-12-07 | — |
+| 7 | Saved employer profile and employees, prefill, saved pay periods (L) | READY (after 6) | 2026-12-07 | — |
 
 ## Item 1 — Foundation + federal engine + tipped-wage engine
 
@@ -387,3 +390,189 @@ Plan first. Then change table, test output, screenshots, source table, open ques
 
 **Assumptions & knobs:** includes NYC and Yonkers taxes and food-service vs service tip credit; drop them by editing `<task>`.
 **Compute estimate:** L (upper end), about 6–12M cached input / 150–250k output, roughly $5–9. Driver: official-source research.
+
+## Item 5 — Any industry wording
+
+```
+<role>
+You are the builder for FreeChecque (live at freechecque.com). Get current first (git, STATE.md,
+PROJECT-CONTEXT.md, this table); rebase if behind. Run this before Item 4.
+</role>
+
+<task>
+Reword the site, PDFs and project docs so FreeChecque is for any employer in any industry, not only
+restaurants.
+</task>
+
+<why>
+Owner decision 2026-12-07.
+</why>
+
+<context>
+"restaurant" wording appears in index.html, src/, package.json and PROJECT-CONTEXT.md; find all with
+git grep -i "restaurant\|food\|kitchen\|server\|shift".
+</context>
+
+<constraints>
+- Words only: no calculation, data or layout changes. Tip and tipped-wage features stay, presented as
+  "for employees who get tips" and out of the way for those who don't (labels/help text only).
+- Keep legally specific terms where a law names them (e.g. a state's food service tip rule).
+- Plain language. Update PROJECT-CONTEXT.md "What it is" (any employer; tips are one supported case).
+- Public repo: run npm run check-public. Pushing main DEPLOYS: show me the wording changes as a
+  before/after table and STOP for approval before editing, and ask again before deploying. Commits
+  are SSH-signed (if signing fails, say to run ssh-add).
+</constraints>
+
+<reference_material>index.html, src/ui/text.ts and the PDF text sources.</reference_material>
+
+<process>
+1. In <thinking>: list every place with industry wording and the risks.
+2. Present the before/after table and STOP.
+3. Edit, run tests and build, check at 375 px and desktop, regenerate one PDF.
+4. Update PROGRESS.md, the status table and STATE.md; push backup/item-5.
+</process>
+
+<output_format>Before/after table first; then changed files and test output.</output_format>
+
+<self_check>
+1. No restaurant-only wording left on the site or PDFs. 2. No logic changed (tests pass unchanged
+except text). 3. check-public passes; nothing deployed without approval.
+</self_check>
+```
+
+**Assumptions & knobs:** tip features stay; wording only.
+**Compute estimate:** S, about 0.5–1.5M cached input / 15–40k output, roughly $0.50–1.20.
+
+## Item 6 — Encrypted employer accounts
+
+```
+<role>
+You are the builder for FreeChecque (live at freechecque.com), now a security-focused full-stack
+engineer. Get current first (git, STATE.md, PROJECT-CONTEXT.md, this table); rebase if behind.
+</role>
+
+<task>
+Plan, then (after approval) add optional employer accounts (email + password) whose saved data is
+encrypted in the browser before upload, so the server cannot read it.
+</task>
+
+<why>
+Owner decision 2026-12-07: employers log in and keep their business and employee details (Item 7).
+This replaces the "no accounts, nothing stored" rule ONLY for signed-in users.
+</why>
+
+<context>
+- Today: static site on a Cloudflare Worker (static assets only), deploys from main; strict CSP; no
+  network or storage (scripts/check-bundle.ts enforces it). The domain has SPF -all and DMARC reject
+  (no mail), so sending email needs deliberate DNS changes.
+- Owner choices: encrypted accounts; email + password; full SSN will be stored (Item 7).
+</context>
+
+<constraints>
+- Using the site without an account stays fully working and unchanged in privacy: no data sent.
+- Encryption: key derived from the password in the browser (WebCrypto, a strong KDF with stated
+  parameters); the server only ever gets ciphertext and a separate login verifier, never the password
+  or key. Random data key wrapped by the password key and by a one-time recovery key. Password change
+  re-wraps. State plainly: lose password AND recovery key = data is gone; email reset cannot recover it.
+- Email: verification and account notices only. No form data or personal fields in email, logs,
+  URLs or analytics. Generic messages that do not reveal whether an account exists.
+- Server: Cloudflare Workers + D1 (or justify otherwise), rate limiting and bot protection, secure
+  HttpOnly SameSite cookies, CSRF protection, session expiry, auto-lock after idle, account export and
+  full deletion. Every record scoped to its owner and tested for cross-account access.
+- Say honestly on the site what encryption does and does not protect against. Add a privacy policy
+  and terms DRAFT, flagged "needs lawyer review"; never present it as reviewed.
+- Free-tier limits and any cost: state them in the plan. No paid service without my OK.
+- Key naming: BEFORE any key, secret or API token is created, give me its exact name
+  (freechecque-<website>-<type of key>-<MM-DD-YY>), say that name every time I must enter it, and add
+  a names-only line to KEYS.md. Secrets only in Cloudflare secrets, never in the repo.
+- I do dashboard, DNS and email-service steps; give me one step at a time and verify each.
+- Public repo: npm run check-public before every push. Pushing main DEPLOYS: work on a branch, push
+  backup/item-6, test locally/preview with invented data, ask before any deploy or database creation.
+- Commits SSH-signed; if signing fails, say to run ssh-add.
+- Out of scope: employee records and pay history (Item 7), payments, team logins.
+</constraints>
+
+<reference_material>
+src/ui/*, public/_headers, wrangler.jsonc, scripts/check-bundle.ts, docs/QA-CHECKLIST.md; Cloudflare
+Workers/D1 docs; current OWASP password-storage and authentication guidance (quote what you use).
+</reference_material>
+
+<process>
+1. In <thinking>: threat model, files, risks.
+2. Get current; run tests.
+3. Present the plan and STOP: threat model, crypto design with parameters, database schema, routes,
+   email provider options with cost, CSP changes, how guest mode stays network-free, test plan.
+4. Implement with tests (crypto round-trip, wrong password, recovery, cross-account access, rate limit).
+5. Run /security-review style checks on your diff; browser QA with invented accounts; show that the
+   database holds only ciphertext.
+6. Update PROGRESS.md, status table, STATE.md, docs; push backup/item-6.
+</process>
+
+<output_format>Plan first. Then change table, test output, QA evidence, open risks, owner steps.</output_format>
+
+<self_check>
+1. Server never receives password, data key or plaintext fields.
+2. Guest mode makes no data requests. 3. Cross-account access tests pass. 4. No secrets in repo.
+5. Recovery-loss warning shown. 6. Nothing deployed without approval; coordination files agree.
+</self_check>
+```
+
+**Assumptions & knobs:** Cloudflare Workers + D1; guest mode stays; no team logins.
+**Compute estimate:** XL (lower end), about 12–20M cached input / 250–400k output, roughly $8–14. Driver: auth, encryption and security testing.
+
+## Item 7 — Saved employers, employees and pay periods
+
+```
+<role>
+You are the builder for FreeChecque. Get current first (git, STATE.md, PROJECT-CONTEXT.md, this
+table); rebase if behind. Requires Item 6 done.
+</role>
+
+<task>
+Plan, then (after approval) let a signed-in employer save business details and employees, prefill the
+form from an employee's last pay run, and keep each calculated pay period under that employee.
+</task>
+
+<why>Repeat payroll should take seconds.</why>
+
+<context>
+- Employer profile: name, address, EIN, bank routing/account (used for the check's MICR line, see
+  docs/PLAN-ITEM-3B.md), and the other employer fields in the form.
+- Employee record: every employee field in the form plus full SSN.
+- Saved pay run: all inputs and results, filed by employee name and pay period.
+</context>
+
+<constraints>
+- Everything saved goes through Item 6 encryption, including names and period labels.
+- Choosing an employee fills ALL fields from their last run, including hours and amounts; the pay
+  period and pay date move forward by one period (editable), and year-to-date gross is updated from
+  saved runs (shown, editable). All fields stay optional.
+- SSN: masked on screen (reveal on request), only last 4 on stubs, never on a check, filename or URL.
+  Verify state rules on printing SSNs. Signature images are not saved unless I ask.
+- History: list by employee then period; reopen and re-download; delete. Saving a period that already
+  exists asks before replacing. Keep the tax year and values used, so old stubs don't change when
+  rates update.
+- Guest mode unchanged. Same public-repo, deploy (backup/item-7, ask first), signing and key-naming
+  rules as Item 6. Test data invented only.
+- Out of scope: batch pay runs, tax filing, W-2s, team logins.
+</constraints>
+
+<reference_material>Item 6 design doc, src/ui/form.ts, src/engine/paycheck.ts, src/pdf.</reference_material>
+
+<process>
+1. <thinking>. 2. Get current; run tests. 3. Plan (record shapes, screens, date-advance rules for each
+pay period, YTD logic) and STOP. 4. Implement with tests. 5. Browser QA at 375 px and desktop.
+6. Update coordination files; push backup/item-7.
+</process>
+
+<output_format>Plan first. Then change table, test output, screenshots, open questions.</output_format>
+
+<self_check>
+1. No plaintext personal data reaches the server. 2. Date advance tested for weekly, biweekly,
+semimonthly, monthly and year end. 3. SSN never in full on any PDF. 4. Nothing deployed without
+approval; coordination files agree.
+</self_check>
+```
+
+**Assumptions & knobs:** dates advance one period; signature not saved.
+**Compute estimate:** L, about 6–12M cached input / 150–250k output, roughly $5–9.
