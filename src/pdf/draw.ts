@@ -70,7 +70,13 @@ export interface GroupOp {
   m: Matrix;
   ops: Op[];
 }
-export type Op = TextOp | LineOp | RectOp | ImageOp | GroupOp;
+/** A filled black outline (MICR characters). Subpaths are filled with the even-odd rule, so holes work. */
+export type PathSeg = ['M', number, number] | ['L', number, number] | ['C', number, number, number, number, number, number] | ['Z'];
+export interface PathOp {
+  k: 'path';
+  d: PathSeg[];
+}
+export type Op = TextOp | LineOp | RectOp | ImageOp | PathOp | GroupOp;
 export type Page = Op[];
 
 /** Signature pixels as the PDF needs them: 8-bit RGB and an 8-bit alpha mask. */

@@ -7,7 +7,7 @@ Bands per PROMPTENGINEERTEMPLATE.md (Opus 5.5 / high builder). Updated 2026-11-2
 | --- | --- | --- |
 | 1 | Foundation: repo scaffold, dated data-file schema, federal engine (income tax, SS, Medicare, Additional Medicare, YTD cap), federal tipped-wage engine, tests | L |
 | 2 | Form UI (mobile-first), results screen, no-income-tax states + state-data mechanism | L |
-| 3 | PDF: employee stub, employer stub, check front/back (no MICR/account numbers), disclaimer + tax year on every page | L |
+| 3 | PDF: employee stub, employer stub, check front/back (optional MICR line with routing/account numbers, owner 2026-12-07), disclaimer + tax year on every page | L |
 | 4 | Privacy hardening (CSP, no third-party), accessibility, Cloudflare Pages deploy to private repo, QA | M |
 
 Phase 1 states (CONFIRMED by user 2026-11-28):
@@ -24,4 +24,4 @@ Batches of ~8 states per item (XL overall), graduated income-tax states (tables 
 Lawyer review of terms/disclaimer, public repo decision, domain + DNS, annual January data refresh procedure (checklist + diff script), optional extras (YTD carry-over, multi-employee batch) only if requested.
 
 ## Open decisions (user)
-Domain: freechecque.com (bought 2026-11-29; .today dropped); whether to ever print MICR/account numbers (recommended: no); builder/prompt-engineer chat settings stay Opus 5.5 / high and Sonnet 5.5 / medium.
+Domain: freechecque.com (bought 2026-11-29; .today dropped); MICR/account numbers: decided 2026-12-07, optional MICR line (Item 3B); builder/prompt-engineer chat settings stay Opus 5.5 / high and Sonnet 5.5 / medium.

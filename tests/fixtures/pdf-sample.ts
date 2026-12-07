@@ -11,7 +11,14 @@ export const SAMPLE_CHECK: CheckData = {
   amount: 104917n,
   memo: 'Pay period Sep 26 - Oct 9, 2026',
   void: false,
+  bankName: 'Sample Community Bank, Anytown FL',
+  // Invented numbers (the routing number passes the 3-7-1 check digit).
+  routing: '501234566',
+  account: '0012-3456789',
 };
+
+/** Same check with no bank details (no MICR line). */
+export const SAMPLE_CHECK_NO_BANK: CheckData = { ...SAMPLE_CHECK, bankName: '', routing: '', account: '' };
 
 export const SAMPLE_STUB: StubData = {
   taxYear: 2026,

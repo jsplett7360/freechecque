@@ -27,7 +27,10 @@ one-page PDFs, SVGs and front/back overlays for both flips; all data invented), 
 | --- | --- | --- | --- |
 | 12 | Empty form | Calculate with nothing typed; then every PDF button, the check button and the alignment test | pass: net $0.00; 5 assumptions listed; all 4 PDFs valid, 2 pages each |
 | 13 | Full PDF with signature | FL 40 h + 38.5 h at $11.98, invented names, PNG signature, check no. 1001 | pass: 17.5 KB PDF, signature Flate-compressed with alpha mask, renders in macOS Preview |
-| 14 | Alignment | front/back overlays, long and short edge; endorsement strip behind the left 1.5 in of the check | pass (overlays); **owner's real two-sided print: pending** |
+| 14 | Alignment | front/back overlays, long and short edge; endorsement strip behind the left 1.5 in of the check | pass (overlays); owner's real two-sided print: pass (2026-12-07) |
 | 15 | Signature privacy | storage after upload; Clear everything; reload | pass: storage empty, Clear and Remove drop it, file input reset |
 | 16 | Network | after Calculate and all downloads | pass: only GET /, JS, CSS; a test fetch of a blob: URL was blocked by connect-src 'none' |
 | 17 | Mobile 375 px / desktop | check panel, results buttons | pass: no horizontal scroll |
+| 18 | MICR characters (Item 3B) | `node scripts/render-micr-sample.ts`; compare with AusPayNet Appendix 1 drawings | pass: all 14 sizes match Table 1; shapes match the drawings |
+| 19 | MICR line | sample check PDF in macOS Preview; tests check positions 14/33/43/45, 5/16 in, 1/8 in pitch, print band | pass; amount field (1-12) left blank |
+| 20 | Bank number privacy | type numbers, download check and full PDFs, Clear everything | pass: storage empty, numbers absent from the PDF bytes (drawn as shapes), fields and warning cleared; only JS + CSS loaded; no console errors; no horizontal scroll at 368 px or 1280 px |

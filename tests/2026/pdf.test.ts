@@ -10,7 +10,9 @@ import { parseCheck, type CheckValues } from '../../src/ui/check-form.ts';
 import { addressLines, checkDate, checkFromPay, stubData } from '../../src/ui/stub-data.ts';
 import { parseForm, type FormValues } from '../../src/ui/form.ts';
 import { paycheck } from '../../src/engine/index.ts';
-import { SAMPLE_CHECK, SAMPLE_STUB, sampleSignature } from '../fixtures/pdf-sample.ts';
+import { SAMPLE_CHECK, SAMPLE_CHECK_NO_BANK, SAMPLE_STUB, sampleSignature } from '../fixtures/pdf-sample.ts';
+import { AMOUNT, BAND_BOTTOM, BAND_TOP, DASH, GLYPHS, ON_US, PITCH, POS1_FROM_RIGHT, TRANSIT, glyphSize, micrLine, micrPath, routingChecksumOk, type MicrChar } from '../../src/pdf/micr.ts';
+import { BANK_WARNING } from '../../src/ui/check-form.ts';
 import { federal, states, tipped } from './load.ts';
 
 const texts = (ops: Op[]): string[] => flatten(ops).flatMap(({ op }) => (op.k === 'text' ? [op.text] : []));
@@ -124,17 +126,20 @@ describe('check layout', () => {
     expect(t).toContain('$**1,049.17');
     expect(t.some((s) => s.startsWith('One thousand forty-nine and 17/100 *'))).toBe(true);
   });
-  it('no tax year, disclaimer or bank numbers on the check face; the MICR band stays empty', () => {
+  it('no tax year, disclaimer or bank numbers as text on the check face; only the MICR line is in its band', () => {
     const t = texts(front).join(' ');
     expect(t).not.toMatch(/Tax year|Estimates only|routing|account/i);
+    expect(t).not.toContain(SAMPLE_CHECK.routing);
+    expect(t).not.toContain(SAMPLE_CHECK.account);
     for (const { op, m } of flatten(front)) {
       if (op.k === 'line' && op.dash) continue; // the cut line is the band's lower edge
+      if (op.k === 'path') continue; // the MICR line (checked below)
       const ys = op.k === 'line' ? [op.y1, op.y2] : op.k === 'text' ? [op.y] : op.k === 'rect' || op.k === 'image' ? [op.y, op.y + op.h] : [];
       for (const y of ys) expect(apply(m, 0, y)[1]).toBeLessThan(CHECK_H - MICR_BAND);
     }
   });
   it('blank fields print as lines; a blank amount leaves the box and words line empty', () => {
-    const blank = checkFront({ payerName: '', payerAddress: [], checkNo: '', date: '', payee: '', amount: null, memo: '', void: false }, null);
+    const blank = checkFront({ payerName: '', payerAddress: [], checkNo: '', date: '', payee: '', amount: null, memo: '', void: false, bankName: '', routing: '', account: '' }, null);
     const t = texts(blank);
     expect(t.filter((s) => s.includes('$**'))).toEqual([]);
     expect(t).toContain('$');
@@ -233,10 +238,10 @@ describe('PDF writer', () => {
 });
 
 describe('quick check fields', () => {
-  const blank: CheckValues = { payerName: '', payerAddress: '', payee: '', amount: '', date: '', memo: '', checkNo: '', void: false, flip: '', nudgeX: '', nudgeY: '' };
+  const blank: CheckValues = { payerName: '', payerAddress: '', payee: '', amount: '', date: '', memo: '', checkNo: '', void: false, bankName: '', routing: '', account: '', flip: '', nudgeX: '', nudgeY: '' };
   it('works with nothing filled in', () => {
     const r = parseCheck(blank);
-    expect(r.ok && r.value).toEqual({ check: { payerName: '', payerAddress: [], checkNo: '', date: '', payee: '', amount: null, memo: '', void: false }, flip: 'long', nudge: { x: 0, y: 0 } });
+    expect(r.ok && r.value).toEqual({ check: { payerName: '', payerAddress: [], checkNo: '', date: '', payee: '', amount: null, memo: '', void: false, bankName: '', routing: '', account: '' }, flip: 'long', nudge: { x: 0, y: 0 }, warnings: [] });
   });
   it('reads amounts, dates and nudges; rejects impossible values', () => {
     const r = parseCheck({ ...blank, amount: '$1,049.17', date: '2026-10-09', flip: 'short', nudgeX: '1.5', nudgeY: '-2' });
@@ -282,7 +287,7 @@ describe('stub data from a real calculation', () => {
   if (!parsed.ok) throw new Error('fixture form invalid');
   const r = paycheck(parsed.value.input, federal, tipped);
   const s = stubData(r, parsed.value, '1001');
-  const c = checkFromPay(r, parsed.value, { checkNo: '1001', void: false });
+  const c = checkFromPay(r, parsed.value, { checkNo: '1001', void: false, bankName: '', routing: '', account: '' });
 
   it('the check amount is the net pay on the stub', () => {
     expect(c.amount).toBe(r.netPay);
@@ -309,5 +314,93 @@ describe('stub data from a real calculation', () => {
     const pages: Page[] = fullPages(c, s, null, { flip: 'long', nudge: { x: 0, y: 0 } });
     expect(texts(pages[0]!)).toContain(s.net);
     expect(IN).toBe(72);
+  });
+});
+
+describe('MICR line (bank numbers)', () => {
+  const pathPts = (d: { d: unknown[] }): [number, number][] =>
+    (d.d as (string | number)[][]).filter((sg) => sg[0] !== 'Z').flatMap((sg) => {
+      const v = sg.slice(1) as number[];
+      const out: [number, number][] = [];
+      for (let i = 0; i < v.length; i += 2) out.push([v[i]!, v[i + 1]!]);
+      return out;
+    });
+
+  it('character sizes match AusPayNet Table 1 (height, width in inches)', () => {
+    const table: Record<MicrChar, [number, number]> = {
+      '0': [0.091, 0.117], '1': [0.052, 0.117], '2': [0.052, 0.117], '3': [0.065, 0.117], '4': [0.078, 0.117],
+      '5': [0.065, 0.117], '6': [0.078, 0.117], '7': [0.065, 0.117], '8': [0.091, 0.117], '9': [0.078, 0.117],
+      [TRANSIT]: [0.091, 0.117], [AMOUNT]: [0.091, 0.117], [ON_US]: [0.091, 0.091], [DASH]: [0.091, 0.052],
+    } as Record<MicrChar, [number, number]>;
+    for (const ch of Object.keys(GLYPHS) as MicrChar[]) {
+      const [w, h] = glyphSize(ch);
+      expect([ch, Math.round(w * 10000), Math.round(h * 10000)]).toEqual([ch, Math.round(table[ch][0] * 10000), Math.round(table[ch][1] * 10000)]);
+    }
+  });
+  it('fields sit at the X9 positions; the amount field (1-12) stays blank', () => {
+    const m = micrLine('501234566', '0012-3456789', '1001')!;
+    for (let p = 1; p <= 13; p++) expect(m.has(p)).toBe(false);
+    expect(m.get(14)).toBe(ON_US);
+    expect([...Array(12)].map((_, i) => m.get(15 + i)).reverse().join('')).toBe('0012D3456789');
+    expect(m.get(27)).toBeUndefined();
+    expect(m.get(33)).toBe(TRANSIT);
+    expect(m.get(43)).toBe(TRANSIT);
+    expect([...Array(9)].map((_, i) => m.get(42 - i)).join('')).toBe('501234566');
+    expect(m.has(44)).toBe(false);
+    expect([45, 46, 47, 48, 49, 50].map((p) => m.get(p))).toEqual([ON_US, '1', '0', '0', '1', ON_US]);
+  });
+  it('no serial in the line unless the check number is digits; nothing without both bank numbers', () => {
+    expect(Math.max(...micrLine('501234566', '12345', 'A-7')!.keys())).toBe(43);
+    expect(micrLine('', '12345', '1')).toBeNull();
+    expect(micrLine('501234566', '', '1')).toBeNull();
+    expect(micrLine('50123456', '12345', '1')).toBeNull();
+    expect(micrLine('501234566', '-12', '1')).toBeNull();
+    expect(micrLine('501234566', '1'.repeat(18), '1')).toBeNull();
+  });
+  it('is drawn inside the print band, 5/16 in from the right edge, 1/8 in pitch', () => {
+    const path = flatten(checkFront(SAMPLE_CHECK, null)).filter(({ op }) => op.k === 'path');
+    expect(path).toHaveLength(1);
+    const pts = pathPts(path[0]!.op as { d: unknown[] });
+    const ys = pts.map((p) => p[1]);
+    const xs = pts.map((p) => p[0]);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(CHECK_H - BAND_TOP);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(CHECK_H - BAND_BOTTOM);
+    // rightmost character is the On-Us symbol at position 14
+    expect(Math.max(...xs)).toBeCloseTo(PAGE_W - POS1_FROM_RIGHT - 13 * PITCH, 6);
+    expect(Math.min(...xs)).toBeGreaterThan(IN / 8);
+    // one character alone: its right edge is exactly on its position
+    const one = pathPts(micrPath(new Map([[1, '0']]), PAGE_W, CHECK_H));
+    expect(Math.max(...one.map((p) => p[0]))).toBeCloseTo(PAGE_W - POS1_FROM_RIGHT, 6);
+  });
+  it('no bank numbers: no MICR line and the band stays empty', () => {
+    for (const c of [SAMPLE_CHECK_NO_BANK, { ...SAMPLE_CHECK, account: '' }]) {
+      expect(flatten(checkFront(c, null)).some(({ op }) => op.k === 'path')).toBe(false);
+    }
+  });
+  it('check digit (weights 3, 7, 1)', () => {
+    expect(routingChecksumOk('501234566')).toBe(true);
+    expect(routingChecksumOk('501234567')).toBe(false);
+    expect(routingChecksumOk('12345678')).toBe(false);
+  });
+  it('the bank fields: spaces ignored, impossible values rejected, warnings never block', () => {
+    const base: CheckValues = { payerName: '', payerAddress: '', payee: '', amount: '', date: '', memo: '', checkNo: '', void: false, bankName: '', routing: '', account: '', flip: '', nudgeX: '', nudgeY: '' };
+    const ok = parseCheck({ ...base, bankName: ' Sample Bank ', routing: '5012 3456 6', account: ' 0012-3456789 ', checkNo: '1001' });
+    expect(ok.ok && [ok.value.check.bankName, ok.value.check.routing, ok.value.check.account, ok.value.warnings]).toEqual(['Sample Bank', '501234566', '0012-3456789', []]);
+    const bad = parseCheck({ ...base, routing: '12345', account: '12a45' });
+    expect(!bad.ok && bad.errors.map((e) => e.field)).toEqual(['chk-routing', 'chk-account']);
+    const warn = parseCheck({ ...base, routing: '501234567', account: '123', checkNo: 'A-7' });
+    expect(warn.ok && warn.value.warnings).toEqual([BANK_WARNING.checksum, BANK_WARNING.serial]);
+    const one = parseCheck({ ...base, account: '123' });
+    expect(one.ok && one.value.warnings).toEqual([BANK_WARNING.onlyOne]);
+  });
+  it('the PDF never holds the bank numbers as text, only as filled shapes', () => {
+    const pdf = latin1(toPdf(checkPages(SAMPLE_CHECK, null, { flip: 'long', nudge: { x: 0, y: 0 } }), 'Check'));
+    const hexOf = (v: string): string => Buffer.from(v, 'latin1').toString('hex');
+    for (const v of [SAMPLE_CHECK.routing, SAMPLE_CHECK.account, '3456789', '501234']) {
+      expect(pdf).not.toContain(v);
+      expect(pdf).not.toContain(hexOf(v));
+    }
+    expect(pdf).toContain(' f* Q');
+    expect(/5 0 obj\n<< \/Title <([0-9a-f]+)> /.exec(pdf)?.[1]).toBe(hexOf('Check'));
   });
 });

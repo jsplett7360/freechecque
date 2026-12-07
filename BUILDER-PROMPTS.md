@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | Foundation + federal engine + tipped-wage engine (L) | DONE (50 tests pass; see PROGRESS.md) | 2026-11-28 | see git log |
 | 2 | New repo + naming cleanup + form UI + results screen + no-income-tax states (L) | DONE (85 tests + browser QA; see PROGRESS.md) | 2026-12-05 | see git log |
-| 3 | PDF pay stubs + printable check (front/back), no required fields, quick check button, VOID, signature (L) | BUILT on backup/item-3 (137 tests + browser QA); waiting for owner print test and deploy approval | 2026-12-07 | see git log |
+| 3 | PDF pay stubs + printable check (front/back), no required fields, quick check button, VOID, signature (L) | BUILT on backup/item-3 (145 tests + browser QA); owner print test passed; + Item 3B bank numbers (MICR line, owner change 2026-12-07, docs/PLAN-ITEM-3B.md); waiting for deploy approval | 2026-12-07 | see git log |
 | 4 | New York (state, NYC and Yonkers taxes, SDI/PFL, tipped wage rules) (L) | READY (after 3) | 2026-12-07 | — |
 
 ## Item 1 — Foundation + federal engine + tipped-wage engine
@@ -251,6 +251,8 @@ both sides on one sheet of paper.
   up when the sheet is flipped over and printed again; optional word VOID across the check; a
   signature section where they upload their signature.
 - Check decision already made: NO MICR line and NO routing/account numbers.
+  CHANGED by the owner 2026-12-07: optional routing/account numbers print as a MICR line (Item 3B,
+  docs/PLAN-ITEM-3B.md). Numbers are never stored or sent; the page warns that plain toner is not magnetic.
 </context>
 
 <constraints>

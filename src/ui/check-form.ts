@@ -1,9 +1,11 @@
 /**
  * The "Print a check" fields -> check data and print options. Pure (no DOM), so tested.
  * Every field is optional; a blank prints as a blank line to fill in by hand.
+ * Bank numbers: kept only in the form and in memory while the PDF is made; never stored or sent.
  */
 import { dollarsToCents, isValidDate, type Cents } from '../engine/index.ts';
 import { MAX_NUDGE_MM, type Flip, type Nudge } from '../pdf/flip.ts';
+import { ACCOUNT_MAX, routingChecksumOk, validAccount, validRouting, validSerial } from '../pdf/micr.ts';
 import type { CheckData } from '../pdf/index.ts';
 import type { FieldError } from './form.ts';
 import { addressLines, checkDate } from './stub-data.ts';
@@ -17,6 +19,9 @@ export interface CheckValues {
   memo: string;
   checkNo: string;
   void: boolean;
+  bankName: string;
+  routing: string;
+  account: string;
   flip: string;
   nudgeX: string;
   nudgeY: string;
@@ -57,7 +62,18 @@ export interface ParsedCheck {
   check: CheckData;
   flip: Flip;
   nudge: Nudge;
+  /** Things to double-check; they never stop the PDF. */
+  warnings: string[];
 }
+
+/** Spaces are allowed while typing a bank number; they are not printed. */
+const squeeze = (s: string): string => s.replace(/\s+/g, '');
+
+export const BANK_WARNING = {
+  checksum: 'This routing number fails the standard check digit. Check it against a check or statement from your bank.',
+  onlyOne: 'Fill in both the routing and the account number to print the bank line. With only one, the bottom of the check stays empty.',
+  serial: 'The check number is printed in the bank line only when it is digits only.',
+};
 
 export function parseCheck(v: CheckValues): { ok: true; value: ParsedCheck } | { ok: false; errors: FieldError[] } {
   const errors: FieldError[] = [];
@@ -66,22 +82,35 @@ export function parseCheck(v: CheckValues): { ok: true; value: ParsedCheck } | {
   const date = v.date.trim();
   if (date !== '' && !isValidDate(date)) errors.push({ field: 'chk-date', message: 'The date is not a real date. Use the date picker or leave it blank.' });
   const nudge = { x: parseNudge(v.nudgeX, 'nudge-x', errors), y: parseNudge(v.nudgeY, 'nudge-y', errors) };
+  const routing = squeeze(v.routing);
+  const account = squeeze(v.account);
+  if (routing !== '' && !validRouting(routing)) errors.push({ field: 'chk-routing', message: 'A routing number is exactly 9 digits.' });
+  if (account !== '' && !validAccount(account)) errors.push({ field: 'chk-account', message: `Use digits, and dashes between digits, ${ACCOUNT_MAX} characters at most.` });
   if (errors.length) return { ok: false, errors };
+  const warnings: string[] = [];
+  if (routing !== '' && !routingChecksumOk(routing)) warnings.push(BANK_WARNING.checksum);
+  if ((routing === '') !== (account === '')) warnings.push(BANK_WARNING.onlyOne);
+  const checkNo = v.checkNo.trim();
+  if (routing !== '' && account !== '' && checkNo !== '' && !validSerial(checkNo)) warnings.push(BANK_WARNING.serial);
   return {
     ok: true,
     value: {
       check: {
         payerName: v.payerName.trim(),
         payerAddress: addressLines(v.payerAddress),
-        checkNo: v.checkNo.trim(),
+        checkNo,
         date: checkDate(date),
         payee: v.payee.trim(),
         amount: amount.cents,
         memo: v.memo.trim(),
         void: v.void,
+        bankName: v.bankName.trim(),
+        routing,
+        account,
       },
       flip: v.flip === 'short' ? 'short' : 'long',
       nudge,
+      warnings,
     },
   };
 }

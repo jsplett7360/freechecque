@@ -86,6 +86,7 @@ and explain why in `_headers` and here.
   - Memo line x 0.4-4.2, y 2.7. Signature line x 4.8-8.1, y 2.7, "Authorized signature" under it.
     Uploaded signature: fit inside 3.2 x 0.6 in above the line, aspect ratio kept, never stretched.
   - Bottom 0.625 in (y 2.875-3.5, the MICR clear band) left empty. No MICR, no bank numbers.
+    (Changed 2026-12-07 by the owner: optional MICR line, see PLAN-ITEM-3B.md.)
   - VOID (option): "VOID" in 120 pt outline letters, light gray, centered on the check front and back.
     Outline only, so the writing underneath stays readable.
 - Employee stub, y 3.5-7.25; employer copy, y 7.25-11, with a cut line between them. Each stub: title,

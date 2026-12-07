@@ -117,6 +117,9 @@ function readValues(): CheckValues {
     memo: v('chk-memo'),
     checkNo: v('chk-no'),
     void: $<HTMLInputElement>('chk-void').checked,
+    bankName: v('chk-bank'),
+    routing: v('chk-routing'),
+    account: v('chk-account'),
     flip: v('chk-flip'),
     nudgeX: v('nudge-x'),
     nudgeY: v('nudge-y'),
@@ -151,7 +154,17 @@ function settings(): ReturnType<typeof parseCheck> {
   clearErrors();
   const r = parseCheck(readValues());
   if (!r.ok) showErrors(r.errors);
+  showBankWarnings(r.ok ? r.value.warnings : []);
   return r;
+}
+
+/** Warnings about the bank numbers (never the numbers themselves). */
+function showBankWarnings(warnings: string[]): void {
+  $('bank-msg').textContent = warnings.join(' ');
+}
+function checkBankFields(): void {
+  const r = parseCheck(readValues());
+  showBankWarnings(r.ok ? r.value.warnings : []);
 }
 
 async function downloadCheck(): Promise<void> {
@@ -172,7 +185,8 @@ export async function downloadForPay(r: PaycheckResult, p: Parsed, kind: 'full' 
   const s = settings();
   if (!s.ok) return;
   const o: PrintOptions = { flip: s.value.flip, nudge: s.value.nudge };
-  const extra = { checkNo: s.value.check.checkNo, void: s.value.check.void };
+  const { checkNo, void: isVoid, bankName, routing, account } = s.value.check;
+  const extra = { checkNo, void: isVoid, bankName, routing, account };
   const check = checkFromPay(r, p, extra);
   const img = await pdfImage(signature);
   const date = p.meta.payDate ? `-${p.meta.payDate}` : '';
@@ -202,6 +216,7 @@ export function resetCheck(): void {
   $<HTMLFormElement>('check-form').reset();
   $('check-filled').hidden = true;
   clearErrors();
+  showBankWarnings([]);
   removeSignature();
 }
 
@@ -211,6 +226,7 @@ export function initCheck(): void {
     void downloadCheck();
   });
   $('chk-align').addEventListener('click', downloadAlignment);
+  for (const id of ['chk-routing', 'chk-account', 'chk-no']) $(id).addEventListener('change', checkBankFields);
   $('sig-remove').addEventListener('click', removeSignature);
   $<HTMLInputElement>('sig-file').addEventListener('change', async (ev) => {
     const input = ev.target as HTMLInputElement;

@@ -1,6 +1,7 @@
 /**
  * The check: front, back and the alignment test. Check size 8.5 x 3.5 in at the top of a US Letter
- * sheet (standard business voucher size). No MICR line and no bank numbers (owner's decision).
+ * sheet (standard business voucher size). If the bank routing and account numbers are given, the MICR
+ * line is drawn in the bottom band (micr.ts); otherwise that band stays empty.
  *
  * Back of the check (Reg CC, 12 CFR 229.35 and its former Appendix D): the trailing edge is "the left
  * side of the check looking at it from the front"; the depositary bank's area runs from 3.0 in from the
@@ -9,12 +10,13 @@
  */
 import type { Cents } from '../engine/index.ts';
 import { IN, PAGE_W, fit, group, line, rect, text, textWidth, type Op } from './draw.ts';
+import { BAND_BOTTOM, BAND_TOP, PITCH, POS1_FROM_RIGHT, micrLine, micrPath } from './micr.ts';
 import { amountForBox, amountInWords } from './words.ts';
 
 export const CHECK_H = 3.5 * IN;
 /** Width of the payee endorsement strip at the trailing edge. */
 export const ENDORSE_W = 1.5 * IN;
-/** Bottom band kept clear (where a MICR line would go on bank stock). */
+/** Bottom band: only the MICR line goes here (X9 TR 100: MICR clear band, 0.625 in). */
 export const MICR_BAND = 0.625 * IN;
 
 export interface CheckData {
@@ -29,6 +31,12 @@ export interface CheckData {
   amount: Cents | null;
   memo: string;
   void: boolean;
+  /** Bank name, printed small above the memo; '' prints nothing. */
+  bankName: string;
+  /** 9 digits, or '' (no MICR line). */
+  routing: string;
+  /** Digits and dashes, or '' (no MICR line). */
+  account: string;
 }
 
 /** Signature box on the front: above the signature line, aspect ratio kept, never stretched. */
@@ -82,11 +90,18 @@ export function checkFront(c: CheckData, signature: { width: number; height: num
     ops.push(text(L + 3, 1.93 * IN, 11, filled));
   }
 
+  // Bank
+  if (c.bankName.trim()) ops.push(text(L, 2.35 * IN, 8, fit(c.bankName, 8, 4.0 * IN, true), { bold: true }));
+
   // Memo and signature
   ops.push(text(L, 2.73 * IN, 7, 'MEMO'), line(0.82 * IN, 2.74 * IN, 4.2 * IN, 2.74 * IN));
   if (c.memo.trim()) ops.push(text(0.86 * IN, 2.69 * IN, 10, fit(c.memo, 10, 3.3 * IN)));
   ops.push(line(SIG_BOX.x, 2.72 * IN, R, 2.72 * IN), text((SIG_BOX.x + R) / 2, 2.84 * IN, 6.5, 'AUTHORIZED SIGNATURE', { align: 'center' }));
   if (signature) ops.push({ k: 'image', ...signaturePlacement(signature.width, signature.height) });
+
+  // Bank numbers (MICR line), only when both are given and valid
+  const micr = micrLine(c.routing, c.account, c.checkNo);
+  if (micr) ops.push(micrPath(micr, PAGE_W, CHECK_H));
 
   // Cut line under the check
   ops.push(line(0, CHECK_H, PAGE_W, CHECK_H, { dash: true, gray: 0.5, width: 0.5 }));
@@ -144,7 +159,26 @@ export function alignmentFront(): Op[] {
     text(L, 7.03 * IN, 9, '100% / Actual size (not "Fit to page").'),
     line(0, CHECK_H, PAGE_W, CHECK_H, { dash: true, gray: 0.5 }),
     ...ALIGN_POINTS.flatMap(([x, y], i) => cross(x, y, `F${i + 1}`)),
+    ...micrRuler(),
   ];
+}
+
+/**
+ * Where the bank number line goes: the top of the 5/8 in band and a tick at each character position
+ * 14-43 (On-Us symbol to the last transit symbol), 1/8 in apart, in the print band.
+ */
+function micrRuler(): Op[] {
+  const top = CHECK_H - BAND_TOP;
+  const bottom = CHECK_H - BAND_BOTTOM;
+  const at = (pos: number): number => PAGE_W - POS1_FROM_RIGHT - (pos - 1) * PITCH;
+  const ops: Op[] = [line(1.2 * IN, CHECK_H - MICR_BAND, 7.3 * IN, CHECK_H - MICR_BAND, { dash: true, gray: 0.6 })];
+  for (let pos = 14; pos <= 43; pos++) ops.push(line(at(pos), pos % 5 === 0 ? top : top + 6, at(pos), bottom, { width: 0.4 }));
+  ops.push(
+    text(1.2 * IN, CHECK_H - MICR_BAND - 3, 7, 'Bank number line: bottom 5/8 in. Ticks = character positions 14 to 43, 1/8 in apart.', { gray: 0.3 }),
+    text(at(14) + 3, bottom - 1, 6, '14'),
+    text(at(43) - 3, bottom - 1, 6, '43', { align: 'right' }),
+  );
+  return ops;
 }
 
 /** The back marks, drawn in the long-edge frame behind each front mark. */

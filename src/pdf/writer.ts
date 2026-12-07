@@ -1,6 +1,6 @@
 /**
  * Minimal PDF 1.4 writer for our drawing model: Helvetica / Helvetica-Bold (built into every PDF
- * reader, nothing embedded), lines, boxes and at most one RGB image with an alpha mask. Pure and
+ * reader, nothing embedded), lines, boxes, filled outlines (MICR) and at most one RGB image with an alpha mask. Pure and
  * synchronous: no DOM, no network. Text is written as hex strings, so no escaping is ever needed.
  * The document has no author, dates or names in its metadata.
  */
@@ -41,6 +41,9 @@ function content(ops: Op[], out: string[]): void {
             ? `q ${n(op.fill)} g ${n(op.x)} ${n(op.y)} ${n(op.w)} ${n(op.h)} re f Q`
             : `q ${n(op.width ?? 0.5)} w ${n(op.gray ?? 0)} G ${n(op.x)} ${n(op.y)} ${n(op.w)} ${n(op.h)} re S Q`,
         );
+        break;
+      case 'path':
+        if (op.d.length) out.push(`q 0 g ${op.d.map(([cmd, ...v]) => (cmd === 'Z' ? 'h' : `${v.map(n).join(' ')} ${cmd === 'M' ? 'm' : cmd === 'L' ? 'l' : 'c'}`)).join(' ')} f* Q`);
         break;
       case 'image':
         // Image space is a unit square with y up; our page space has y down.

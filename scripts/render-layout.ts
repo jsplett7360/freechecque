@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAGE_H, PAGE_W, flatten, type Matrix, type Page } from '../src/pdf/draw.ts';
 import { alignmentPages, checkPages, fullPages, toPdf, type PdfImageData, type PrintOptions } from '../src/pdf/index.ts';
-import { SAMPLE_CHECK, SAMPLE_STUB, sampleSignature } from '../tests/fixtures/pdf-sample.ts';
+import { SAMPLE_CHECK, SAMPLE_CHECK_NO_BANK, SAMPLE_STUB, sampleSignature } from '../tests/fixtures/pdf-sample.ts';
 
 const out = join(process.env.TMPDIR ?? '/tmp', 'freechecque-qa');
 mkdirSync(out, { recursive: true });
@@ -27,6 +27,8 @@ function svgBody(page: Page, color = '#000'): string {
           return op.fill !== undefined
             ? `<rect transform="${t}" x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" fill="${g(op.fill)}"/>`
             : `<rect transform="${t}" x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" fill="none" stroke="${g(op.gray)}" stroke-width="${op.width ?? 0.5}"/>`;
+        case 'path':
+          return `<path transform="${t}" fill-rule="evenodd" fill="${color}" d="${op.d.map(([c, ...v]) => c + v.join(' ')).join('')}"/>`;
         case 'image':
           return `<rect transform="${t}" x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" fill="#9cf" opacity="0.5"/>`;
         case 'text': {
@@ -53,8 +55,9 @@ const image: PdfImageData = { width: sig.width, height: sig.height, rgb: await d
 const sets: [string, (o: PrintOptions) => Page[], PdfImageData | null][] = [
   ['full', (o) => fullPages(SAMPLE_CHECK, SAMPLE_STUB, sig, o), image],
   ['check', (o) => checkPages(SAMPLE_CHECK, sig, o), image],
+  ['check-nobank', (o) => checkPages(SAMPLE_CHECK_NO_BANK, null, o), null],
   ['check-void', (o) => checkPages({ ...SAMPLE_CHECK, void: true }, null, o), null],
-  ['check-blank', (o) => checkPages({ payerName: '', payerAddress: [], checkNo: '', date: '', payee: '', amount: null, memo: '', void: false }, null, o), null],
+  ['check-blank', (o) => checkPages({ payerName: '', payerAddress: [], checkNo: '', date: '', payee: '', amount: null, memo: '', void: false, bankName: '', routing: '', account: '' }, null, o), null],
   ['alignment', (o) => alignmentPages(o), null],
 ];
 for (const flip of ['long', 'short'] as const) {

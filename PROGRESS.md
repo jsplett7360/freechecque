@@ -63,3 +63,12 @@
 - Bug found in QA and fixed: clearing check-panel errors removed the signature message element.
 - Tests: 137 pass (52 new); typecheck clean; check-bundle OK; JS 82.8 KB (27.5 KB gz).
 - Waiting on: owner's real two-sided print test; deploy approval.
+
+## 2026-12-07 — builder: owner print test passed; Item 3B bank numbers (MICR line) built
+- Owner's real two-sided print: marks lined up (QA row 14 pass).
+- Owner changed the earlier "no MICR" decision; plan docs/PLAN-ITEM-3B.md approved. Optional bank name, routing (9 digits, 3-7-1 check digit warns only) and account (digits and dashes, 17 max) in "Print a check"; with both numbers the check gets a MICR line: aux On-Us serial, transit + routing at 33-43, account + On-Us at 14, amount field blank.
+- E-13B drawn as filled outlines (src/pdf/micr.ts) from AusPayNet MICR Technical Specifications 3.3.2 Appendix 1 (dimensioned drawings) and Table 1; placement from ASC X9 TR 100-2013 and Payments Canada Std 006 4.4 (US X9.100-160-1 is paid). No font file, no license issue.
+- Privacy: numbers only in the form and in memory; never stored, in the URL, logs, file names or PDF Info; Clear everything wipes them. Page warns that home printers are not magnetic and to use only an account you may write checks on.
+- Alignment test gained a bank-line ruler (positions 14-43). Tests: 145 pass (8 new); typecheck clean; check-bundle OK; JS 87.6 KB (29.4 KB gz).
+- Waiting on: deploy approval (merge backup/item-3 to main).
+

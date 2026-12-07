@@ -60,6 +60,26 @@
             <input id="chk-memo" type="text" maxlength="80" autocomplete="off" />
           </div>
 
+          <fieldset class="printing" id="bank-fields">
+            <legend>Bank details <span class="opt">optional</span></legend>
+            <p class="hint" id="bank-hint">With both numbers, the check gets the bank number line along the bottom (routing, account and check number). These numbers stay in this page only: they are not saved, sent or uploaded, and Clear everything or reloading the page removes them. Only use an account you are allowed to write checks on.</p>
+            <div class="field">
+              <label for="chk-bank">Bank name</label>
+              <input id="chk-bank" type="text" maxlength="80" autocomplete="off" />
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="chk-routing">Routing number (9 digits)</label>
+                <input id="chk-routing" type="text" inputmode="numeric" maxlength="11" autocomplete="off" spellcheck="false" aria-describedby="bank-hint bank-msg" />
+              </div>
+              <div class="field">
+                <label for="chk-account">Account number</label>
+                <input id="chk-account" type="text" inputmode="numeric" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="bank-hint bank-msg" />
+              </div>
+            </div>
+            <p class="error-text" id="bank-msg" role="status"></p>
+          </fieldset>
+
           <div class="field">
             <label for="sig-file">Signature picture (PNG or JPG)</label>
             <input id="sig-file" type="file" accept="image/png,image/jpeg" aria-describedby="sig-hint sig-msg" />
@@ -96,7 +116,7 @@
               <li>Print the alignment test on plain paper first. Hold it up to a light: the marks on both sides should line up. If they don't, enter how many mm to move the back and test again.</li>
               <li>Two-sided printer: pick the same flip setting here and in the print dialog. One-sided printer: print page 1, put the sheet back in the tray the way the alignment test showed, then print page 2.</li>
             </ol>
-            <p class="callout"><strong>Plain paper checks:</strong> this check has no bank numbers along the bottom. Your bank and mobile deposit may refuse it. Ask your bank before you rely on it.</p>
+            <p class="callout"><strong>Plain paper checks:</strong> banks read the bank number line with magnetic ink, and a normal printer's ink or toner is not magnetic. Without bank numbers there is no bank line at all. Either way, your bank or mobile deposit may refuse the check or charge a fee. Ask your bank before you rely on it.</p>
           </fieldset>
 
           <div class="btns">
@@ -259,7 +279,7 @@
           <li>Social Security and Medicare are rounded to the cent each paycheck (our rule; the IRS does not set one).</li>
           <li>No daily pay period, no pre-tax deductions (401(k), health plans), no local taxes, no employer-side taxes.</li>
           <li>States: Florida, Nevada, Tennessee, Texas and Washington, with no state income tax. Other state deductions are listed as "not included" when they apply.</li>
-          <li>Checks print on plain paper with no bank numbers (no MICR line), so a bank may refuse them.</li>
+          <li>Checks print on plain paper. The bank number line (if you fill in bank numbers) is not printed in magnetic ink, so a bank may refuse the check.</li>
         </ul>
       </details>
       <p class="small">Sources: IRS Publications 15 and 15-T (2026), U.S. Department of Labor Fact Sheet #15 and state minimum wage tables, and each state's own sources, linked in the results.</p>

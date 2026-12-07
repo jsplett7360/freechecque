@@ -73,8 +73,8 @@ export function stubData(r: PaycheckResult, p: Parsed, checkNo: string): StubDat
   };
 }
 
-/** The check that goes with a calculated paycheck. */
-export function checkFromPay(r: PaycheckResult, p: Parsed, extra: { checkNo: string; void: boolean }): CheckData {
+/** The check for a calculated paycheck; check number, VOID and bank details come from the check panel. */
+export function checkFromPay(r: PaycheckResult, p: Parsed, extra: Pick<CheckData, 'checkNo' | 'void' | 'bankName' | 'routing' | 'account'>): CheckData {
   const { meta } = p;
   return {
     payerName: meta.employerName,
@@ -85,6 +85,9 @@ export function checkFromPay(r: PaycheckResult, p: Parsed, extra: { checkNo: str
     amount: r.netPay,
     memo: payPeriodMemo(meta.periodStart, meta.periodEnd),
     void: extra.void,
+    bankName: extra.bankName,
+    routing: extra.routing,
+    account: extra.account,
   };
 }
 
