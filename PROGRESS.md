@@ -93,3 +93,4 @@
 - package.json description, PROJECT-CONTEXT "What it is", one code comment. PDFs had no restaurant wording (regenerated sample: none).
 - Tests: 179 pass, none changed. Typecheck, check-bundle OK; JS 119.4 KB (38.9 KB gz). 375 px and 1280 px: no horizontal scroll, no console errors.
 - Waiting on: deploy approval.
+- Deployed 2026-12-07 (owner: "Yes, deploy"): main fast-forwarded to 4eb8805, live in ~50 s. Live check: new title, header and labels; NY sample net $285.54 unchanged; only JS + CSS load; storage and cookies empty; no console errors; 8 security headers; unknown path 404; http 301 to https.

@@ -1,6 +1,6 @@
 # Item 5 plan: any-industry wording
 
-Status: APPROVED 2026-12-07 (owner: "Approve, words only": the tips question keeps "Yes, gets tips" as the start). BUILT 2026-12-07, not deployed. Branch backup/item-5 (from backup/item-4 = live
+Status: APPROVED 2026-12-07 (owner: "Approve, words only": the tips question keeps "Yes, gets tips" as the start). BUILT 2026-12-07; DEPLOYED 2026-12-07 (main 4eb8805). Branch backup/item-5 (from backup/item-4 = live
 main 342afb3 + coordination note). Words only: no calculation, data values or layout changes.
 
 ## Before / after
