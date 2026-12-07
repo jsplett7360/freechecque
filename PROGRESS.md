@@ -51,3 +51,15 @@
 - d1dfa7b adds `wrangler.jsonc` (assets ./dist, `not_found_handling: none`, workers.dev and preview URLs off); Vite builds to dist/ only when WORKERS_CI is set. Owner approved the deploy.
 - First push did not build: the Worker was "disconnected from your Git account". Owner reconnected the Cloudflare GitHub app; build 2026-12-05 20:16 UTC deployed with wrangler 4.171.0 (same asset hashes as before).
 - QA #11 pass: all security headers live, http/www 301 to https://freechecque.com, unknown paths 404, only the page's 3 files load, no console errors.
+
+## 2026-12-07 — prompt engineer: queued Items 3 and 4
+- Owner asked: no required fields, New York, quick check button with two-sided alignment, VOID option, signature upload. Split into Item 3 (PDF/check) and Item 4 (New York).
+
+## 2026-12-07 — builder: Item 3 built (plan approved), on backup/item-3
+- No required fields: blanks get documented defaults, each listed under "What we assumed" and on the stub (no state = federal only, "state taxes not calculated"; no W-4 = Single or Married filing separately per Pub. 15 sec. 9; blank wage = $0 topped up to the minimum; blank workweek date = period end, pay date, or the state's highest-wage period; blank YTD = $0). Impossible values are still rejected.
+- PDF: hand-written PDF 1.4 writer (src/pdf), Helvetica/Helvetica-Bold built-in fonts with Adobe AFM widths copied from PDF.js (Apache-2.0, notice kept). Full PDF = check on top (8.5 x 3.5 in) + employee stub + employer copy, page 2 = endorsement strip; check-only PDF; alignment test with registration marks and a 2 x 1 in scale box. Long/short-edge flip and a mm nudge.
+- Check: amount box and words from the same cents; VOID in outline letters front and back; no MICR, no bank numbers (owner); bottom 5/8 in kept empty. Back: payee strip within 1.5 in of the trailing edge (Reg CC, 12 CFR 229.35; former App. D: "left side of the check looking at it from the front"), never pre-signed. Owner chose plain paper only, employee area only, check at top; page warns banks may refuse plain-paper checks.
+- Signature: PNG/JPG decoded with createImageBitmap into memory only; never stored or sent; CSP unchanged.
+- Bug found in QA and fixed: clearing check-panel errors removed the signature message element.
+- Tests: 137 pass (52 new); typecheck clean; check-bundle OK; JS 82.8 KB (27.5 KB gz).
+- Waiting on: owner's real two-sided print test; deploy approval.

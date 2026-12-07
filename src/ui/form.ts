@@ -1,7 +1,9 @@
 /**
  * Form values (plain strings, as typed) -> validated engine input. Pure: no DOM, so it is unit-tested.
- * Every error names the field id it belongs to, so the page can show it next to the field and in the
- * summary at the top.
+ * No field is required (Item 3): a blank field gets a documented default, and every default that is
+ * used is added to `assumptions`, which the page and the pay stub list. Impossible values (negative
+ * amounts, text in number boxes, more than 168 hours, dates out of order or outside the tax year) are
+ * still errors. Every error names the field id it belongs to.
  */
 import {
   dollarsToCents,
@@ -61,6 +63,8 @@ export interface FieldError {
 
 export interface Parsed {
   input: PaycheckInput;
+  /** Every default used, in plain words (shown on screen and printed on the stub). */
+  assumptions: string[];
   meta: {
     employerName: string;
     employerAddress: string;
@@ -72,6 +76,21 @@ export interface Parsed {
     rate: Cents;
   };
 }
+
+/** Pay frequency used when none is chosen (the most common US pay frequency). */
+export const DEFAULT_FREQUENCY: PayFrequency = 'biweekly';
+
+/** Text of each default, so tests and the page use the same words. */
+export const ASSUMPTION = {
+  noState: 'No state chosen: state taxes not calculated; federal wage rules only.',
+  noFrequency: 'Pay frequency not chosen: biweekly (every two weeks) used for withholding.',
+  noPayDate: (y: number): string => `No pay date: ${y} tax tables used.`,
+  noWeekDate: (date: string): string => `Workweek last day not given: ${date} used to pick the state minimum wage.`,
+  noRate: 'Hourly wage blank: counted as $0; pay is topped up to the minimum wage.',
+  noFilingStatus: 'No filing status: Single or Married filing separately (IRS rule when there is no Form W-4).',
+  noYtd: 'Year-to-date wages blank: $0 used (Social Security cap and Additional Medicare assume no earlier pay this year).',
+  noDeductionLabel: (n: number): string => `Deduction ${n} has no label.`,
+} as const;
 
 export const MAX_WEEKS = 6;
 export const MAX_DEDUCTIONS = 5;
@@ -90,12 +109,10 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
     errors.push({ field, message });
   };
 
-  const money = (field: string, raw: string, label: string, { required = false, positive = false } = {}): Cents => {
+  /** Blank counts as $0. */
+  const money = (field: string, raw: string, label: string): Cents => {
     const s = raw.trim().replace(/^\$/, '').replace(/,/g, '');
-    if (s === '') {
-      if (required) err(field, `Enter ${label}.`);
-      return 0n;
-    }
+    if (s === '') return 0n;
     let c: Cents;
     try {
       c = dollarsToCents(s);
@@ -104,17 +121,14 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
       return 0n;
     }
     if (c < 0n) err(field, `${cap(label)} cannot be negative.`);
-    else if (positive && c === 0n) err(field, `${cap(label)} must be more than 0.`);
     else if (c > MAX_MONEY) err(field, `${cap(label)} looks too large. Check the amount.`);
     return c;
   };
 
-  const hoursStr = (field: string, raw: string, label: string, required: boolean): string => {
+  /** Blank counts as 0 hours. */
+  const hoursStr = (field: string, raw: string, label: string): string => {
     const s = raw.trim();
-    if (s === '') {
-      if (required) err(field, `Enter ${label}.`);
-      return '0';
-    }
+    if (s === '') return '0';
     if (!/^\d+(\.\d{1,2})?$/.test(s)) {
       err(field, `${cap(label)} must be a number like 40 or 37.5.`);
       return '0';
@@ -123,50 +137,72 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
     return s;
   };
 
+  /** Optional date: '' when blank; an error only when something unreadable was typed. */
   const date = (field: string, raw: string, label: string): string => {
-    if (!isValidDate(raw)) {
-      err(field, `Enter the ${label}.`);
+    const t = raw.trim();
+    if (t === '') return '';
+    if (!isValidDate(t)) {
+      err(field, `The ${label} is not a real date. Use the date picker or leave it blank.`);
       return '';
     }
-    return raw;
+    return t;
   };
+  const assumptions: string[] = [];
 
   // Who
-  if (!(STATE_CODES as readonly string[]).includes(v.state)) err('state', 'Choose the state where the employee works.');
   const state = (STATE_CODES as readonly string[]).includes(v.state) ? states[v.state as StateCode] : undefined;
+  if (v.state.trim() !== '' && !state) err('state', 'Choose a state from the list.');
+  if (!state) assumptions.push(ASSUMPTION.noState);
 
   // Period
-  const frequency = (PAY_FREQUENCIES as readonly string[]).includes(v.frequency) ? (v.frequency as PayFrequency) : undefined;
-  if (!frequency) err('frequency', 'Choose how often you pay.');
+  let frequency = (PAY_FREQUENCIES as readonly string[]).includes(v.frequency) ? (v.frequency as PayFrequency) : undefined;
+  if (!frequency) {
+    frequency = DEFAULT_FREQUENCY;
+    assumptions.push(ASSUMPTION.noFrequency);
+  }
   const periodStart = date('periodStart', v.periodStart, 'period start date');
   const periodEnd = date('periodEnd', v.periodEnd, 'period end date');
   const payDate = date('payDate', v.payDate, 'pay date');
   if (periodStart && periodEnd && periodEnd < periodStart) err('periodEnd', 'The period end must be on or after the period start.');
   if (payDate && Number(payDate.slice(0, 4)) !== taxYear) err('payDate', `The pay date must be in ${taxYear}. Only ${taxYear} tax tables are loaded.`);
+  if (!payDate) assumptions.push(ASSUMPTION.noPayDate(taxYear));
 
   // Pay
   const payType = v.payType === 'hourly' ? 'hourly' : 'tipped';
-  const rate = money('rate', v.rate, 'the hourly cash wage', { required: true, positive: true });
+  const rate = money('rate', v.rate, 'the hourly cash wage');
+  if (v.rate.trim() === '') assumptions.push(ASSUMPTION.noRate);
 
-  if (v.weeks.length === 0) err('add-week', 'Add at least one workweek.');
   if (v.weeks.length > MAX_WEEKS) err('add-week', `At most ${MAX_WEEKS} workweeks.`);
+  const weekValues: WeekValues[] = v.weeks.length > 0 ? v.weeks : [{ end: '', hours: '', daily: '', cashTips: '', cardTips: '', service: '' }];
+  // A blank workweek date (needed only to pick the state's minimum wage): the period end, else the pay
+  // date, else the last day of the state's highest-minimum-wage period this year (better for the employee).
+  let weekDateDefault = '';
+  if (state) {
+    const inYear = (dt: string): boolean => dt !== '' && Number(dt.slice(0, 4)) === taxYear;
+    const best = state.wagePeriods.reduce((a, b) => (b.minimumWage >= a.minimumWage ? b : a));
+    weekDateDefault = inYear(periodEnd) ? periodEnd : inYear(payDate) ? payDate : best.to;
+  }
+  let usedWeekDefault = false;
   const daily = state?.overtime.daily != null;
   let cashTipsTotal = 0n;
   let cardTipsTotal = 0n;
   const ends = new Set<string>();
-  const workweeks = v.weeks.map((w, i) => {
+  const workweeks = weekValues.map((w, i) => {
     const id = (f: keyof WeekValues): string => weekFieldId(i, f);
-    const end = date(id('end'), w.end, `last day of workweek ${i + 1}`);
+    let end = date(id('end'), w.end, `last day of workweek ${i + 1}`);
     if (end) {
       if (Number(end.slice(0, 4)) !== taxYear) err(id('end'), `Workweek ${i + 1} must end in ${taxYear}.`);
       else if (periodStart && end < periodStart) err(id('end'), `Workweek ${i + 1} ends before the pay period starts.`);
       if (ends.has(end)) err(id('end'), `Workweek ${i + 1} has the same last day as another workweek.`);
       ends.add(end);
+    } else if (w.end.trim() === '' && weekDateDefault) {
+      end = weekDateDefault;
+      usedWeekDefault = true;
     }
-    const hoursWorked = hoursStr(id('hours'), w.hours, `hours worked in workweek ${i + 1}`, true);
+    const hoursWorked = hoursStr(id('hours'), w.hours, `hours worked in workweek ${i + 1}`);
     let hoursOverDailyLimit: string | undefined;
     if (daily) {
-      hoursOverDailyLimit = hoursStr(id('daily'), w.daily, `hours over 8 in a day, workweek ${i + 1}`, false);
+      hoursOverDailyLimit = hoursStr(id('daily'), w.daily, `hours over 8 in a day, workweek ${i + 1}`);
       if (cmp(parseDecimal(hoursOverDailyLimit), parseDecimal(hoursWorked)) > 0) err(id('daily'), `Hours over 8 in a day cannot be more than the hours worked in workweek ${i + 1}.`);
     }
     const cashTips = payType === 'tipped' ? money(id('cashTips'), w.cashTips, `cash tips in workweek ${i + 1}`) : 0n;
@@ -174,12 +210,14 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
     const serviceCharges = money(id('service'), w.service, `service charges in workweek ${i + 1}`);
     cashTipsTotal += cashTips;
     cardTipsTotal += cardTips;
-    return { hoursWorked, cashRatePerHour: rate, tipsReceived: cashTips + cardTips, serviceCharges, endDate: end, ...(hoursOverDailyLimit !== undefined ? { hoursOverDailyLimit } : {}) };
+    return { hoursWorked, cashRatePerHour: rate, tipsReceived: cashTips + cardTips, serviceCharges, ...(end ? { endDate: end } : {}), ...(hoursOverDailyLimit !== undefined ? { hoursOverDailyLimit } : {}) };
   });
+  if (usedWeekDefault) assumptions.push(ASSUMPTION.noWeekDate(weekDateDefault));
 
   // W-4
+  // No status: Pub. 15 treats a new employee with no Form W-4 as Single or Married filing separately.
   const filingStatus = (FILING_STATUSES as readonly string[]).includes(v.filingStatus) ? (v.filingStatus as FilingStatus) : undefined;
-  if (!filingStatus) err('filingStatus', 'Choose the filing status from Step 1(c).');
+  if (!filingStatus && !v.exempt) assumptions.push(ASSUMPTION.noFilingStatus);
   const w4 = {
     filingStatus: filingStatus ?? 'single_mfs',
     step2Checked: v.step2,
@@ -190,29 +228,31 @@ export function parseForm(v: FormValues, states: Record<StateCode, StateData>, t
     exempt: v.exempt,
   };
   const ytdWagesBefore = money('ytd', v.ytd, 'year-to-date wages');
+  if (v.ytd.trim() === '') assumptions.push(ASSUMPTION.noYtd);
 
   // Deductions: a row with neither label nor amount is ignored.
   if (v.deductions.length > MAX_DEDUCTIONS) err('add-deduction', `At most ${MAX_DEDUCTIONS} deductions.`);
   const deductions = v.deductions.flatMap((dd, i) => {
     if (dd.label.trim() === '' && dd.amount.trim() === '') return [];
     const label = dd.label.trim();
-    if (label === '') err(deductionFieldId(i, 'label'), `Say what deduction ${i + 1} is for.`);
-    const amount = money(deductionFieldId(i, 'amount'), dd.amount, `deduction ${i + 1}`, { required: true });
+    if (label === '') assumptions.push(ASSUMPTION.noDeductionLabel(i + 1));
+    const amount = money(deductionFieldId(i, 'amount'), dd.amount, `deduction ${i + 1}`);
     return [{ label: label || `Deduction ${i + 1}`, amount }];
   });
 
-  if (errors.length > 0 || !state || !frequency) return { ok: false, errors };
+  if (errors.length > 0) return { ok: false, errors };
 
   const paidAtShift = v.cardTipsPaidAtShift;
   return {
     ok: true,
     value: {
+      assumptions,
       input: {
         frequency,
         w4,
         ytdWagesBefore,
         workweeks,
-        state,
+        ...(state ? { state } : {}),
         deductions,
         tipCredit: payType === 'tipped',
         tips: {

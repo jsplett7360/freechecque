@@ -119,3 +119,24 @@ footer.site { border-top: 1px solid var(--line); margin-top: 2rem; font-size: 0.
 
 /* Programmatic focus moves screen readers to results/errors; no box needed around the whole section. */
 .results:focus, .error-summary:focus { outline: none; }
+
+/* Item 3: Print a check panel, assumptions, PDF buttons. */
+.check-panel { border: 2px solid var(--brand); border-radius: 0.5rem; padding: 0 1rem; margin: 0 0 1.25rem; background: var(--panel); }
+.check-panel > summary { cursor: pointer; font-weight: 800; font-size: 1.15rem; color: var(--brand); min-height: 3rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.check-panel[open] { padding-bottom: 0.5rem; }
+.check-panel fieldset { background: #fff; }
+.check-panel input[type='file'] { font: inherit; max-width: 100%; }
+.note { background: #e7f1ef; border-left: 5px solid var(--brand); padding: 0.4rem 0.75rem; margin: 0.5rem 0; }
+.sig-box { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
+.sig-box canvas { max-width: 100%; max-height: 5rem; width: auto; height: auto; background: #fff; border: 1px dashed var(--line); }
+.how { padding-left: 1.25rem; margin: 0.75rem 0; }
+.how li { margin: 0.25rem 0; }
+.form-hint { margin: 0 0 1rem; }
+.assumptions { background: var(--panel); border-left: 5px solid var(--brand); padding: 0.5rem 1rem; margin: 0 0 1rem; border-radius: 0.25rem; }
+.assumptions h3 { margin-top: 0.25rem; }
+.assumptions ul { margin: 0.25rem 0; padding-left: 1.25rem; }
+.pdf-actions { margin: 0 0 1rem; }
+.pdf-actions .btns button { flex: 1 1 14rem; }
+@media print { .check-panel, .pdf-actions { display: none; } }
+.error-text { color: var(--err); font-weight: 600; font-size: 0.95rem; margin: 0.25rem 0 0; }
+.error-text:empty { display: none; }

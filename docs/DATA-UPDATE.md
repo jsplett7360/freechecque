@@ -18,6 +18,9 @@ Every number the engine uses lives in `data/<taxYear>/*.json`. Each new tax year
 3. **Pub. 15 (2027),** https://www.irs.gov/publications/p15:
    - Section 9: SS rate, SS wage base, Medicare rate, Additional Medicare rate and threshold (`fica`).
    - Section 6: tips ordering rule and W-2 box 12 codes (`tips`).
+   - Section 9, "Using Form W-4 to figure withholding": re-check the no-W-4 rule (2026: treat the employee as
+     Single or Married filing separately, no entries in Steps 2-4). `src/ui/form.ts` uses it when the filing
+     status is blank (`ASSUMPTION.noFilingStatus`).
    - Cross-check the wage base at https://www.ssa.gov/oact/cola/cbb.html in a normal browser (it refuses automated fetches).
 4. **DOL:** check the minimum wage, tipped cash wage and maximum tip credit (`federal-tipped-wage.json`) on Fact Sheet #15 and https://www.dol.gov/agencies/whd/minimum-wage.
 5. In every file, set `retrievedOn`, and update the source titles (edition year, page "last reviewed" date).

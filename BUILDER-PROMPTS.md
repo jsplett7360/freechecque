@@ -4,6 +4,8 @@
 | --- | --- | --- | --- | --- |
 | 1 | Foundation + federal engine + tipped-wage engine (L) | DONE (50 tests pass; see PROGRESS.md) | 2026-11-28 | see git log |
 | 2 | New repo + naming cleanup + form UI + results screen + no-income-tax states (L) | DONE (85 tests + browser QA; see PROGRESS.md) | 2026-12-05 | see git log |
+| 3 | PDF pay stubs + printable check (front/back), no required fields, quick check button, VOID, signature (L) | BUILT on backup/item-3 (137 tests + browser QA); waiting for owner print test and deploy approval | 2026-12-07 | see git log |
+| 4 | New York (state, NYC and Yonkers taxes, SDI/PFL, tipped wage rules) (L) | READY (after 3) | 2026-12-07 | — |
 
 ## Item 1 — Foundation + federal engine + tipped-wage engine
 
@@ -221,3 +223,165 @@ and open questions.
 
 **Assumptions & knobs:** form-only UI, no PDF (edit `<task>`); no-income-tax states only (edit the state list in `<task>`); builder asks before pushing history (step 6); stack left to the plan.
 **Compute estimate:** L, about 4–10M cached input / 100–200k output, roughly $3–7 at Opus 5.5 list prices (≈ credits). Drivers: live browser QA and official-source state research.
+
+## Item 3 — PDF pay stubs + check, no required fields
+
+```
+<role>
+You are the builder for FreeChecque, a free browser-only payroll calculator for US restaurants
+(live at freechecque.com). Get current first (git fetch, status, log, STATE.md, PROJECT-CONTEXT.md,
+this table); rebase if behind.
+</role>
+
+<task>
+Plan, then (after approval) add PDF output and make every form field optional: (A) no required
+fields; (B) one downloadable PDF with employee pay stub, employer pay stub, and check front and back;
+(C) a quick "Print a check" button; (D) a VOID option; (E) signature image upload.
+</task>
+
+<why>
+The owner wants to produce a check fast, with as much or as little filled in as they like, and print
+both sides on one sheet of paper.
+</why>
+
+<context>
+- Items 1-2 are done and live. Read src/ui/*, src/engine/paycheck.ts, src/engine/state.ts,
+  public/_headers, scripts/check-bundle.ts and the privacy tests; confirm by reading.
+- Owner requests (2026-12-07): no required fields; a quick button to generate checks; the back lines
+  up when the sheet is flipped over and printed again; optional word VOID across the check; a
+  signature section where they upload their signature.
+- Check decision already made: NO MICR line and NO routing/account numbers.
+</context>
+
+<constraints>
+- No required fields: nothing blocks Calculate or any PDF button. Blank text fields print as blank
+  writing lines. Blank numbers count as zero. Where a calculation needs a choice (state, pay period,
+  filing status, pay date), apply a documented default and LIST every assumption on screen and on the
+  stub. With no state chosen, show "state taxes not calculated". Verify the no-W-4 default in Pub. 15.
+  Still reject impossible values (negative hours, text in number boxes) with a plain message.
+- Quick check button: works with no pay calculation (payee, amount, date, memo typed directly, all
+  optional) and also prefills from a calculated net pay. Amount in words must match the number.
+- Check layout: US Letter, standard check size. Page 1 front, page 2 back, positioned so the back
+  lands behind the front when the sheet is re-fed (and with duplex printing). Printers differ: offer
+  the flip direction (long edge default / short edge), short on-screen instructions with "print at
+  100% / actual size", and a plain-paper alignment test with registration marks. The back has employee
+  and employer endorsement areas; verify endorsement placement rules (Regulation CC / bank guidance)
+  and quote the source.
+- A printable "check only" PDF is available as well as the full 4-part PDF.
+- VOID: a toggle that prints large VOID across the check front (and back), still readable underneath.
+- Signature: upload PNG/JPG, preview, remove; placed on the front signature line, scaled without
+  distortion. Held in memory only: never stored, uploaded, logged or put in a URL; gone on reload.
+  Say so next to the control. Blank means an empty line to sign by hand. Never pre-sign endorsements.
+- Privacy and CSP stay as strict as now: no network, no storage, no third-party scripts or fonts.
+  Widen CSP only as far as a local preview/download needs (e.g. blob:) and explain it.
+- PDF generation: choose between a small bundled library and a hand-written writer; justify size,
+  license and supply chain in the plan.
+- Disclaimer (estimates only, not tax or legal advice) and tax year on every stub page; keep it off
+  the check face. Tell the user plainly a plain-printer check may not be accepted by every bank.
+- Mobile-first, plain language, accessible. Test data is invented only; never use real pay data.
+- This repo is PUBLIC: run `npm run check-public` before every push. Pushing main DEPLOYS: push
+  backup/item-3 and ask before any deploy. Commits are SSH-signed; if signing fails, stop and say to
+  run `ssh-add`. Key naming: give the exact name before any key is created
+  (freechecque-<website>-<type>-<MM-DD-YY>) and add it to KEYS.md.
+- Out of scope: New York (Item 4), other states, MICR, saving anything between visits.
+</constraints>
+
+<reference_material>
+PROJECT-CONTEXT.md, docs/QA-CHECKLIST.md, docs/DATA-UPDATE.md, IRS Pub. 15 (2026), Regulation CC
+endorsement standard. Quote what you rely on.
+</reference_material>
+
+<process>
+1. In <thinking>: restate the goal, list files, note risks (duplex alignment, defaults hiding errors).
+2. Get current; run npm test and show the result.
+3. Stop and ask me if a default or layout choice changes what the owner would see on a check.
+4. Present the plan (field defaults table, PDF approach, page layouts with measurements, flip logic,
+   test plan) and STOP for approval.
+5. Implement; unit tests for amount-in-words, defaults/assumptions and back-page positioning.
+6. Browser QA at 375 px and desktop; render the PDFs and show images of each page; overlay front and
+   back to show alignment; confirm no network requests and empty storage. Ask me to do one real
+   two-sided print test.
+7. Update PROGRESS.md, the status table and STATE.md; push backup/item-3.
+</process>
+
+<output_format>
+Plan first. Then change-summary table, real test output, page images, and open questions.
+</output_format>
+
+<self_check>
+1. Every button works with a completely empty form.
+2. Assumed values are listed on screen and stub; none silent.
+3. Front/back alignment verified for both flip options.
+4. Signature never stored or sent; CSP change explained; no MICR or account fields.
+5. check-public passes; nothing deployed without approval; coordination files agree with git.
+</self_check>
+```
+
+**Assumptions & knobs:** blanks print as lines; quick check needs no calculation; long-edge flip default; no deploy without approval.
+**Compute estimate:** L, about 5–12M cached input / 120–250k output, roughly $4–9 at Opus 5.5 list prices. Driver: PDF layout and visual QA.
+
+## Item 4 — New York
+
+```
+<role>
+You are the builder for FreeChecque. Get current first (git, STATE.md, PROJECT-CONTEXT.md, this
+table); rebase if behind. Start only after Item 3 is done.
+</role>
+
+<task>
+Plan, then (after approval) add New York as a selectable work state, including its taxes and
+restaurant wage rules, on screen and in the PDFs.
+</task>
+
+<why>
+The owner needs New York employees covered now; it was planned for a later batch.
+</why>
+
+<context>
+- The state mechanism is in src/engine/state.ts and data/2026/states/*.json. New York is far more
+  complex than the five no-income-tax states already supported.
+- Verify every item from NY Tax Department, NY DOL, NY Workers' Compensation Board and paidfamilyleave
+  sources: state withholding method (NYS-50-T series), NYC resident tax, Yonkers resident surcharge and
+  nonresident earnings tax, IT-2104 inputs, SDI and Paid Family Leave employee deductions and caps,
+  minimum wage by region (NYC, Long Island and Westchester, rest of state), tip credit for food service
+  workers vs service employees, overtime, spread-of-hours pay, call-in pay.
+</context>
+
+<constraints>
+- Numbers only in dated data files with taxYear, sourceUrl, sourceTitle, retrievedOn. Never fabricate;
+  if a rule can't be verified, stop and ask. Test expectations derived from official examples/tables.
+- All fields stay optional (Item 3): defaults for region, residency and job type are listed on screen.
+- Anything not computed (e.g. spread-of-hours if the form lacks the data) appears as a "not included"
+  line.
+- Pay dates in 2027 must not silently use 2026 rates: warn plainly until 2027 data is added.
+- Same privacy, public-repo, deploy (backup/item-4, ask before deploying), signing and key-naming
+  rules as Item 3.
+- Out of scope: other states.
+</constraints>
+
+<reference_material>
+Official New York sources listed above; docs/DATA-UPDATE.md; existing state files and tests.
+</reference_material>
+
+<process>
+1. In <thinking>: goal, files, risks.
+2. Get current; run tests.
+3. Present the plan with a table of every NY value, its source and the new form fields; STOP for approval.
+4. Implement data, rules, UI and PDF lines; tests; browser QA.
+5. Update PROGRESS.md, status table, STATE.md; push backup/item-4.
+</process>
+
+<output_format>
+Plan first. Then change table, test output, screenshots, source table, open questions.
+</output_format>
+
+<self_check>
+1. Every NY figure has an official source; none in code.
+2. NYC, Yonkers and the three wage regions tested.
+3. "Not included" lines shown; 2027 warning works.
+4. check-public passes; nothing deployed without approval; coordination files agree with git.
+</self_check>
+```
+
+**Assumptions & knobs:** includes NYC and Yonkers taxes and food-service vs service tip credit; drop them by editing `<task>`.
+**Compute estimate:** L (upper end), about 6–12M cached input / 150–250k output, roughly $5–9. Driver: official-source research.

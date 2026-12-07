@@ -23,12 +23,96 @@
         <p class="small">Estimates only, not tax or legal advice. Check with a payroll professional.</p>
       </section>
 
+      <details id="check-panel" class="check-panel">
+        <summary>Print a check <span class="opt">no calculation needed</span></summary>
+        <form id="check-form" novalidate autocomplete="off">
+          <p class="hint">Every field is optional: anything left blank prints as a line to fill in by hand. After you calculate a paycheck below, "Put this pay on the check" fills these in for you.</p>
+          <p class="note" id="check-filled" hidden>Filled in from the pay calculation. You can still change anything here.</p>
+          <div class="row2">
+            <div class="field">
+              <label for="chk-payer">Restaurant (payer) name</label>
+              <input id="chk-payer" type="text" maxlength="120" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="chk-address">Restaurant address</label>
+              <textarea id="chk-address" rows="2" maxlength="300" autocomplete="off"></textarea>
+            </div>
+            <div class="field">
+              <label for="chk-payee">Pay to the order of</label>
+              <input id="chk-payee" type="text" maxlength="120" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="chk-amount">Amount ($)</label>
+              <input id="chk-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="chk-amount-hint" />
+              <p class="hint" id="chk-amount-hint">The amount in words is written from this number, so the two always match.</p>
+            </div>
+            <div class="field">
+              <label for="chk-date">Date</label>
+              <input id="chk-date" type="date" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="chk-no">Check number</label>
+              <input id="chk-no" type="text" maxlength="12" inputmode="numeric" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="chk-memo">Memo</label>
+            <input id="chk-memo" type="text" maxlength="80" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="sig-file">Signature picture (PNG or JPG)</label>
+            <input id="sig-file" type="file" accept="image/png,image/jpeg" aria-describedby="sig-hint sig-msg" />
+            <p class="hint" id="sig-hint">Your signature stays on this device, in this page only. It is not saved, sent or uploaded, and reloading the page removes it. Leave it out to sign by hand. The back of the check is never signed for anyone.</p>
+            <p class="error-text" id="sig-msg" role="status"></p>
+            <div id="sig-box" class="sig-box" hidden>
+              <canvas id="sig-preview" width="1" height="1" aria-label="Preview of your signature picture"></canvas>
+              <button type="button" id="sig-remove" class="secondary">Remove signature</button>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="chk-void" /> Print VOID across the check (front and back)</label>
+
+          <fieldset class="printing">
+            <legend>Printing both sides</legend>
+            <div class="field">
+              <label for="chk-flip">Two-sided setting</label>
+              <select id="chk-flip">
+                <option value="long" selected>Flip on long edge (most printers)</option>
+                <option value="short">Flip on short edge</option>
+              </select>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="nudge-x">Move the back right (mm) <span class="opt">optional</span></label>
+                <input id="nudge-x" type="text" inputmode="decimal" autocomplete="off" placeholder="0" />
+              </div>
+              <div class="field">
+                <label for="nudge-y">Move the back down (mm) <span class="opt">optional</span></label>
+                <input id="nudge-y" type="text" inputmode="decimal" autocomplete="off" placeholder="0" />
+              </div>
+            </div>
+            <ol class="how">
+              <li>Print at <strong>100% / Actual size</strong>, never "Fit to page".</li>
+              <li>Print the alignment test on plain paper first. Hold it up to a light: the marks on both sides should line up. If they don't, enter how many mm to move the back and test again.</li>
+              <li>Two-sided printer: pick the same flip setting here and in the print dialog. One-sided printer: print page 1, put the sheet back in the tray the way the alignment test showed, then print page 2.</li>
+            </ol>
+            <p class="callout"><strong>Plain paper checks:</strong> this check has no bank numbers along the bottom. Your bank and mobile deposit may refuse it. Ask your bank before you rely on it.</p>
+          </fieldset>
+
+          <div class="btns">
+            <button type="submit" class="primary">Download check PDF</button>
+            <button type="button" id="chk-align" class="secondary">Download alignment test</button>
+          </div>
+        </form>
+      </details>
+
       <div id="error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
         <h2>Please fix these first</h2>
         <ul></ul>
       </div>
 
       <form id="pay-form" novalidate autocomplete="off">
+        <p class="hint form-hint">Every field is optional. Anything left blank prints as a blank line, and every value we have to assume is listed with the results and on the pay stub.</p>
         <fieldset>
           <legend>Who</legend>
           <div class="field">
@@ -45,10 +129,10 @@
           </div>
           <div class="field">
             <label for="state">State where the employee works</label>
-            <select id="state" name="state" required aria-describedby="state-hint">
-              <option value="">Choose a state</option>
+            <select id="state" name="state" aria-describedby="state-hint">
+              <option value="">No state (federal rules only)</option>
             </select>
-            <p class="hint" id="state-hint">Only these states for now. More states are coming.</p>
+            <p class="hint" id="state-hint">Only these states for now. More states are coming. With no state, state taxes are not calculated.</p>
           </div>
         </fieldset>
 
@@ -56,7 +140,7 @@
           <legend>Pay period</legend>
           <div class="field">
             <label for="frequency">How often you pay</label>
-            <select id="frequency" name="frequency" required>
+            <select id="frequency" name="frequency">
               <option value="weekly">Weekly</option>
               <option value="biweekly" selected>Every two weeks (biweekly)</option>
               <option value="semimonthly">Twice a month (semimonthly)</option>
@@ -66,18 +150,18 @@
           <div class="row3">
             <div class="field">
               <label for="periodStart">Period start</label>
-              <input id="periodStart" name="periodStart" type="date" required min="2025-12-01" max="2026-12-31" />
+              <input id="periodStart" name="periodStart" type="date" min="2025-12-01" max="2026-12-31" />
             </div>
             <div class="field">
               <label for="periodEnd">Period end</label>
-              <input id="periodEnd" name="periodEnd" type="date" required min="2026-01-01" max="2026-12-31" />
+              <input id="periodEnd" name="periodEnd" type="date" min="2026-01-01" max="2026-12-31" />
             </div>
             <div class="field">
               <label for="payDate">Pay date</label>
-              <input id="payDate" name="payDate" type="date" required min="2026-01-01" max="2026-12-31" aria-describedby="payDate-hint" />
+              <input id="payDate" name="payDate" type="date" min="2026-01-01" max="2026-12-31" aria-describedby="payDate-hint" />
             </div>
           </div>
-          <p class="hint" id="payDate-hint">The pay date sets the tax year. Only 2026 tax tables are loaded.</p>
+          <p class="hint" id="payDate-hint">Only 2026 tax tables are loaded, so a pay date must be in 2026.</p>
         </fieldset>
 
         <fieldset>
@@ -91,7 +175,7 @@
           </div>
           <div class="field">
             <label for="rate">Cash wage per hour you pay ($)</label>
-            <input id="rate" name="rate" type="text" inputmode="decimal" required aria-describedby="rate-hint" />
+            <input id="rate" name="rate" type="text" inputmode="decimal" aria-describedby="rate-hint" />
             <p class="hint" id="rate-hint" data-rate-hint></p>
           </div>
 
@@ -110,11 +194,13 @@
           <p class="hint">Copy these from the employee's W-4. Older (2019 and earlier) W-4 forms are not supported.</p>
           <div class="field">
             <label for="filingStatus">Step 1(c) filing status</label>
-            <select id="filingStatus" name="filingStatus">
+            <select id="filingStatus" name="filingStatus" aria-describedby="filingStatus-hint">
+              <option value="">No W-4 given</option>
               <option value="single_mfs">Single or Married filing separately</option>
               <option value="mfj">Married filing jointly</option>
               <option value="hoh">Head of household</option>
             </select>
+            <p class="hint" id="filingStatus-hint">With no W-4, the IRS rule is to withhold as Single or Married filing separately with nothing in Steps 2 to 4.</p>
           </div>
           <label class="check"><input type="checkbox" id="step2" name="step2" /> Step 2 box is checked (two jobs)</label>
           <div class="row2">
@@ -142,7 +228,7 @@
           <legend>Year to date</legend>
           <div class="field">
             <label for="ytd">Wages and tips you already paid this employee this year, before this check ($)</label>
-            <input id="ytd" name="ytd" type="text" inputmode="decimal" value="0" aria-describedby="ytd-hint" />
+            <input id="ytd" name="ytd" type="text" inputmode="decimal" aria-describedby="ytd-hint" />
             <p class="hint" id="ytd-hint">Used for the Social Security wage limit and the extra 0.9% Medicare tax. Use 0 for a new employee.</p>
           </div>
         </fieldset>
@@ -173,6 +259,7 @@
           <li>Social Security and Medicare are rounded to the cent each paycheck (our rule; the IRS does not set one).</li>
           <li>No daily pay period, no pre-tax deductions (401(k), health plans), no local taxes, no employer-side taxes.</li>
           <li>States: Florida, Nevada, Tennessee, Texas and Washington, with no state income tax. Other state deductions are listed as "not included" when they apply.</li>
+          <li>Checks print on plain paper with no bank numbers (no MICR line), so a bank may refuse them.</li>
         </ul>
       </details>
       <p class="small">Sources: IRS Publications 15 and 15-T (2026), U.S. Department of Labor Fact Sheet #15 and state minimum wage tables, and each state's own sources, linked in the results.</p>

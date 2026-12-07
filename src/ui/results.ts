@@ -28,9 +28,15 @@ function table(caption: string, head: string[], rows: Child[][], foot?: Child[])
   );
 }
 
-export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed): void {
+export interface ResultActions {
+  downloadFull: () => void;
+  downloadCheck: () => void;
+  fillCheck: () => void;
+}
+
+export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed, actions: ResultActions): void {
   const { meta, input } = p;
-  const st = r.state!;
+  const st = r.state;
   const sumR = (f: (w: PaycheckResult['workweeks'][number]) => Rat): Rat => r.workweeks.reduce((s, w) => add(s, f(w)), ZERO);
   const straight = sumR((w) => w.straightHours);
   const ot = sumR((w) => w.overtimeHours);
@@ -62,7 +68,11 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed)
   if (r.taxesDue.additionalMedicare > 0n) {
     taxRows.push(['Additional Medicare', usd(r.taxesWithheld.additionalMedicare), `${percent(fd.additionalMedicareRate)} of ${usd(f.additionalMedicareWages)}: wages over ${usd(fd.additionalMedicareThreshold)} this year`]);
   }
-  taxRows.push([`${st.name} state income tax`, usd(st.incomeTax), h('span', {}, `${st.incomeTaxNote} `, ext(st.incomeTaxSource.url, 'Source'))]);
+  taxRows.push(
+    st
+      ? [`${st.name} state income tax`, usd(st.incomeTax), h('span', {}, `${st.incomeTaxNote} `, ext(st.incomeTaxSource.url, 'Source'))]
+      : ['State taxes', 'not calculated', 'No state chosen: only federal taxes and federal wage rules are used.'],
+  );
 
   const withheld = r.taxesWithheld.federalIncomeTax + r.taxesWithheld.socialSecurity + r.taxesWithheld.medicare + r.taxesWithheld.additionalMedicare;
   const unc = r.uncollected;
@@ -71,7 +81,7 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed)
   const paid = r.employerPaidWages + (input.tips.paidOnThisCheck ?? 0n);
 
   const who = meta.employeeName || 'this employee';
-  const subtitle = [meta.employerName, `${st.name}`, `Pay period ${dateText(meta.periodStart)} – ${dateText(meta.periodEnd)}`, `Pay date ${dateText(meta.payDate)}`, `Tax year ${r.taxYear}`]
+  const subtitle = [meta.employerName, st ? st.name : 'No state chosen', meta.periodStart || meta.periodEnd ? `Pay period ${dateText(meta.periodStart)} – ${dateText(meta.periodEnd)}` : '', meta.payDate ? `Pay date ${dateText(meta.payDate)}` : '', `Tax year ${r.taxYear}`]
     .filter(Boolean)
     .join(' · ');
 
@@ -86,7 +96,20 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed)
       h('p', { class: 'net-amount' }, usd(r.netPay)),
       input.tips.alreadyReceived > 0n ? h('p', { class: 'small' }, `The employee also kept ${usd(input.tips.alreadyReceived)} in tips they already received.`) : null,
     ),
+    pdfButtons(actions),
   ];
+
+  if (p.assumptions.length > 0) {
+    nodes.push(
+      h(
+        'div',
+        { class: 'assumptions', role: 'note' },
+        h('h3', {}, 'What we assumed'),
+        h('p', { class: 'small' }, 'These fields were left blank, so these values were used. They are printed on the pay stub too. Fill in the form to change them.'),
+        h('ul', {}, ...p.assumptions.map((a) => h('li', {}, a))),
+      ),
+    );
+  }
 
   if (r.warnings.length > 0) {
     nodes.push(h('div', { class: 'warnings', role: 'note' }, h('h3', {}, 'Check these'), h('ul', {}, ...r.warnings.map((w) => h('li', {}, WARNING_TEXT[w])))));
@@ -133,10 +156,10 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed)
   );
 
   // State extras: always shown.
-  const notInc: Child[] = st.notIncluded.map((n) => h('li', {}, h('strong', {}, `${n.label}: `), `${n.detail} `, ext(n.url, 'Source')));
-  if (st.localMinimumWages) notInc.push(h('li', {}, h('strong', {}, 'City minimum wages: '), `${st.localMinimumWages.note} `, ext(st.localMinimumWages.url, 'Source')));
+  const notInc: Child[] = st ? st.notIncluded.map((n) => h('li', {}, h('strong', {}, `${n.label}: `), `${n.detail} `, ext(n.url, 'Source'))) : [h('li', {}, 'State income tax, state minimum wage and other state rules: no state was chosen.')];
+  if (st?.localMinimumWages) notInc.push(h('li', {}, h('strong', {}, 'City minimum wages: '), `${st.localMinimumWages.note} `, ext(st.localMinimumWages.url, 'Source')));
   notInc.push(h('li', {}, 'Employer-side taxes (federal and state unemployment, your share of Social Security and Medicare) are not shown.'));
-  nodes.push(h('section', { class: 'notincluded', 'aria-labelledby': 'ni-h' }, h('h3', { id: 'ni-h' }, `Not included for ${st.name}`), h('ul', {}, ...notInc)));
+  nodes.push(h('section', { class: 'notincluded', 'aria-labelledby': 'ni-h' }, h('h3', { id: 'ni-h' }, st ? `Not included for ${st.name}` : 'Not included'), h('ul', {}, ...notInc)));
 
   // Per-workweek detail.
   nodes.push(
@@ -150,7 +173,7 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed)
         return h(
           'dl',
           {},
-          h('dt', {}, `Workweek ending ${dateText(end)}`),
+          h('dt', {}, end ? `Workweek ending ${dateText(end)}` : `Workweek ${i + 1}`),
           h('dd', {}, `Hours: ${hours(w.straightHours)} regular, ${hours(w.overtimeHours)} overtime`),
           h('dd', {}, `Minimum wage used: ${usd(rules.minimumWage)} per hour`),
           h('dd', {}, w.tipCreditPerHour > 0n ? `Tip credit: ${usd(w.tipCreditPerHour)} per hour (${usd(w.tipCreditTaken)} taken this week)` : 'Tip credit: none'),
@@ -162,4 +185,18 @@ export function renderResults(target: HTMLElement, r: PaycheckResult, p: Parsed)
   );
 
   target.replaceChildren(...nodes.filter((n): n is Node | string => n !== null && n !== undefined && n !== false));
+}
+
+function pdfButtons(a: ResultActions): HTMLElement {
+  const btn = (label: string, cls: string, fn: () => void): HTMLButtonElement => {
+    const b = h('button', { type: 'button', class: cls }, label);
+    b.addEventListener('click', fn);
+    return b;
+  };
+  return h(
+    'div',
+    { class: 'pdf-actions' },
+    h('div', { class: 'btns' }, btn('Download pay stubs + check (PDF)', 'primary', a.downloadFull), btn('Download check only', 'secondary', a.downloadCheck), btn('Put this pay on the check', 'secondary', a.fillCheck)),
+    h('p', { class: 'small' }, 'The PDF uses the check number, signature, VOID and printing settings in "Print a check" at the top of the page. Print at 100% / Actual size.'),
+  );
 }

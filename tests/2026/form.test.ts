@@ -1,6 +1,6 @@
 /** Form parsing and validation (src/ui/form.ts): pure, no DOM. */
 import { describe, expect, it } from 'vitest';
-import { parseForm, type FormValues } from '../../src/ui/form.ts';
+import { ASSUMPTION, parseForm, type FormValues } from '../../src/ui/form.ts';
 import { paycheck } from '../../src/engine/index.ts';
 import { d, federal, states, tipped } from './load.ts';
 
@@ -79,27 +79,117 @@ describe('parseForm', () => {
   });
 
   it('reports each problem against its field', () => {
-    expect(errorsOf({ ...valid(), state: '' })).toEqual(['state']);
-    expect(errorsOf({ ...valid(), rate: '' })).toEqual(['rate']);
     expect(errorsOf({ ...valid(), rate: '12.345' })).toEqual(['rate']);
-    expect(errorsOf({ ...valid(), rate: '0' })).toEqual(['rate']);
     expect(errorsOf({ ...valid(), payDate: '2027-01-02' })).toEqual(['payDate']);
     expect(errorsOf({ ...valid(), periodEnd: '2026-10-01' })).toEqual(['periodEnd']);
     expect(errorsOf({ ...valid(), ytd: '-5' })).toEqual(['ytd']);
     expect(errorsOf({ ...valid(), step4c: 'ten' })).toEqual(['step4c']);
+    expect(errorsOf({ ...valid(), state: 'ZZ' })).toEqual(['state']);
+    expect(errorsOf({ ...valid(), periodStart: '2026-02-30' })).toEqual(['periodStart']);
+    expect(errorsOf({ ...valid(), deductions: [{ label: 'Uniform', amount: '-3' }] })).toEqual(['deduction-1-amount']);
     const w = valid();
     w.weeks[1]!.hours = '169';
     expect(errorsOf(w)).toEqual(['week-2-hours']);
     const w2 = valid();
     w2.weeks[1]!.end = w2.weeks[0]!.end;
     expect(errorsOf(w2)).toEqual(['week-2-end']);
-    const w3 = valid();
-    w3.weeks[0]!.end = '';
-    expect(errorsOf(w3)).toEqual(['week-1-end']);
-    expect(errorsOf({ ...valid(), deductions: [{ label: '', amount: '20' }] })).toEqual(['deduction-1-label']);
-    expect(errorsOf({ ...valid(), deductions: [{ label: 'Uniform', amount: '' }] })).toEqual(['deduction-1-amount']);
     const nv = { ...valid(), state: 'NV', rate: '12.00' };
     nv.weeks[0]!.daily = '41';
     expect(errorsOf(nv)).toEqual(['week-1-daily']);
   });
+
+  it('a filled-in form needs no assumptions', () => {
+    const r = parseForm(valid(), states, 2026);
+    expect(r.ok && r.value.assumptions).toEqual([]);
+  });
 });
+
+const empty = (): FormValues => ({
+  employerName: '',
+  employerAddress: '',
+  employeeName: '',
+  state: '',
+  frequency: '',
+  periodStart: '',
+  periodEnd: '',
+  payDate: '',
+  payType: 'tipped',
+  rate: '',
+  weeks: [{ end: '', hours: '', daily: '', cashTips: '', cardTips: '', service: '' }],
+  cardTipsPaidAtShift: false,
+  filingStatus: '',
+  step2: false,
+  step3: '',
+  step4a: '',
+  step4b: '',
+  step4c: '',
+  exempt: false,
+  ytd: '',
+  deductions: [{ label: '', amount: '' }],
+});
+
+describe('no required fields (Item 3)', () => {
+  it('a completely empty form calculates and lists every default it used', () => {
+    const r = parseForm(empty(), states, 2026);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.assumptions).toEqual([ASSUMPTION.noState, ASSUMPTION.noFrequency, ASSUMPTION.noPayDate(2026), ASSUMPTION.noRate, ASSUMPTION.noFilingStatus, ASSUMPTION.noYtd]);
+    const i = r.value.input;
+    expect(i.state).toBeUndefined();
+    expect(i.frequency).toBe('biweekly');
+    // Pub. 15: no W-4 = Single or Married filing separately, no entries in Steps 2-4.
+    expect(i.w4).toEqual({ filingStatus: 'single_mfs', step2Checked: false, step3Credits: 0n, step4aOtherIncome: 0n, step4bDeductions: 0n, step4cExtra: 0n, exempt: false });
+    expect(i.workweeks).toEqual([{ hoursWorked: '0', cashRatePerHour: 0n, tipsReceived: 0n, serviceCharges: 0n }]);
+    const res = paycheck(i, federal, tipped);
+    expect(res.netPay).toBe(0n);
+    expect(res.state).toBeNull();
+  });
+
+  it('no workweek rows at all still works', () => {
+    const r = parseForm({ ...empty(), weeks: [] }, states, 2026);
+    expect(r.ok && r.value.input.workweeks.length).toBe(1);
+  });
+
+  it('a blank hourly wage counts as $0 and the employee is topped up to the minimum wage', () => {
+    const v = { ...empty(), payType: 'hourly', state: 'TX' };
+    v.weeks[0]!.hours = '10';
+    const r = parseForm(v, states, 2026);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const res = paycheck(r.value.input, federal, tipped);
+    expect(res.earnings.find((e) => e.code === 'minimum-wage-shortfall')?.amount).toBe(d('72.50')); // 10 h x $7.25
+  });
+
+  it('blank workweek dates: period end, else pay date, else the highest state minimum wage of the year', () => {
+    const fl = { ...empty(), state: 'FL' };
+    const a = parseForm(fl, states, 2026);
+    expect(a.ok && a.value.input.workweeks[0]!.endDate).toBe('2026-12-31'); // FL $15.00 from Sep 30
+    expect(a.ok && a.value.assumptions).toContain(ASSUMPTION.noWeekDate('2026-12-31'));
+    const b = parseForm({ ...fl, payDate: '2026-03-06' }, states, 2026);
+    expect(b.ok && b.value.input.workweeks[0]!.endDate).toBe('2026-03-06');
+    const c = parseForm({ ...fl, payDate: '2026-03-06', periodEnd: '2026-02-27' }, states, 2026);
+    expect(c.ok && c.value.input.workweeks[0]!.endDate).toBe('2026-02-27');
+    // No state: no date is needed, none is made up.
+    const n = parseForm(empty(), states, 2026);
+    expect(n.ok && 'endDate' in n.value.input.workweeks[0]!).toBe(false);
+  });
+
+  it('deduction rows: a label alone counts $0; an amount alone is listed as unlabeled', () => {
+    const r = parseForm({ ...valid(), deductions: [{ label: 'Uniform', amount: '' }, { label: '', amount: '20' }] }, states, 2026);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.input.deductions).toEqual([{ label: 'Uniform', amount: 0n }, { label: 'Deduction 2', amount: d('20') }]);
+    expect(r.value.assumptions).toEqual([ASSUMPTION.noDeductionLabel(2)]);
+  });
+
+  it('impossible values are still rejected', () => {
+    const v = empty();
+    v.weeks[0]!.hours = '-1';
+    expect(errorsOf(v)).toEqual(['week-1-hours']);
+    expect(errorsOf({ ...empty(), rate: 'abc' })).toEqual(['rate']);
+    expect(errorsOf({ ...empty(), rate: '-2' })).toEqual(['rate']);
+    expect(errorsOf({ ...empty(), ytd: 'lots' })).toEqual(['ytd']);
+    expect(errorsOf({ ...empty(), payDate: '2025-12-31' })).toEqual(['payDate']);
+  });
+});
+

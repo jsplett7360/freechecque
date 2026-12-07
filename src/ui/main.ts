@@ -7,6 +7,7 @@ import { paycheck, STATE_CODES, formatCents, type PayFrequency } from '../engine
 import { federal, states, tipped, TAX_YEAR } from './data.ts';
 import { DEFAULT_WEEKS, MAX_DEDUCTIONS, MAX_WEEKS, deductionFieldId, parseForm, weekFieldId, type FieldError, type FormValues, type WeekValues } from './form.ts';
 import { renderResults } from './results.ts';
+import { downloadForPay, fillFromPay, initCheck, resetCheck } from './check.ts';
 import { dateText } from './format.ts';
 
 const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document): T => {
@@ -82,7 +83,9 @@ function syncVisibility(): void {
   // Rate hint from the data: the minimum for the latest period of the year.
   const hint = $('[data-rate-hint]');
   if (!s) {
-    hint.textContent = 'Choose a state to see its minimum wage.';
+    hint.textContent = tippedPay
+      ? `Federal minimum wage $${formatCents(tipped.minimumWage)}. With a tip credit, the cash wage can be as low as $${formatCents(tipped.minimumWage - tipped.maximumTipCredit)}. Blank counts as $0 and is topped up to the minimum.`
+      : `Federal minimum wage $${formatCents(tipped.minimumWage)}. Blank counts as $0 and is topped up to the minimum.`;
     return;
   }
   const latest = s.wagePeriods[s.wagePeriods.length - 1]!;
@@ -186,8 +189,13 @@ form.addEventListener('submit', (ev) => {
     return;
   }
   try {
-    const r = paycheck(parsed.value.input, federal, tipped);
-    renderResults(results, r, parsed.value);
+    const p = parsed.value;
+    const r = paycheck(p.input, federal, tipped);
+    renderResults(results, r, p, {
+      downloadFull: () => void downloadForPay(r, p, 'full'),
+      downloadCheck: () => void downloadForPay(r, p, 'check'),
+      fillCheck: () => fillFromPay(r, p),
+    });
     results.hidden = false;
     results.focus();
   } catch (e) {
@@ -212,6 +220,7 @@ $('#clear').addEventListener('click', () => {
   results.hidden = true;
   dedBox.replaceChildren();
   weeksBox.replaceChildren();
+  resetCheck();
   init();
   window.scrollTo(0, 0);
 });
@@ -225,4 +234,5 @@ function init(): void {
   syncVisibility();
   syncButtons();
 }
+initCheck();
 init();

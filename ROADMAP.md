@@ -15,6 +15,8 @@ Phase 1 states (CONFIRMED by user 2026-11-28):
 - Flat-rate income tax: IL, NC, AZ (simple formula, big markets). PA is flat but has local earned-income taxes that vary by town: Phase 1b with a clear "local tax not included" flag.
 - Phase 1b (engine proven first): CA (SDI, no tip credit, daily overtime, DE 4 methods) and NY (tip credit rules, SDI/PFL, local) — biggest restaurant markets but the most complex; do them right, not first.
 
+Update 2026-12-07: Item 3 = PDF + check (all fields optional, quick check, VOID, signature); Item 4 = New York (moved up from the later batch). Privacy/deploy work formerly listed as Item 4 was done with Item 2. IL, NC, AZ, PA, CA follow. 2027 data refresh is due in early January.
+
 ## Phase 2 — Remaining states
 Batches of ~8 states per item (XL overall), graduated income-tax states (tables from each revenue department), local taxes flagged.
 
