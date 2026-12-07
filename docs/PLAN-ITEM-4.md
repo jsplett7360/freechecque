@@ -1,6 +1,6 @@
 # Item 4 plan: New York
 
-Status: APPROVED 2026-12-07 (owner: "Approve plan"). BUILT 2026-12-07 on backup/item-4, not deployed.
+Status: APPROVED 2026-12-07 (owner: "Approve plan"). BUILT 2026-12-07; DEPLOYED 2026-12-07 (main 342afb3).
 179 tests pass. See "Built: what differs from the plan" at the end.
 
 ## What the user gets

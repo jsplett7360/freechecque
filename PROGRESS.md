@@ -85,3 +85,4 @@
 - Stub layout fix found in QA (all states): deductions go under the shorter column; notes/assumptions that do not fit continue on the back instead of overlapping the disclaimer.
 - Tests: 179 pass (34 new; every NYS, NYC and Yonkers booklet example for weekly/semimonthly/monthly, two booklet slips documented). Typecheck clean; check-bundle OK; JS 118.9 KB (38.7 KB gz).
 - Browser QA rows 21-27 pass. Waiting on: deploy approval.
+- Deployed 2026-12-07 (owner: "Yes, deploy"): main fast-forwarded to 342afb3, live in ~60 s. Live check: QA row 23 case gives the same numbers (NYS $37.12, NYC $27.96, PFL $3.84, DBL $0.60, spread $34.00, net $285.54); only JS + CSS load; storage and cookies empty; no console errors; security headers present; unknown path 404; http 301 to https.
