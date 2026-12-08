@@ -140,3 +140,17 @@ footer.site { border-top: 1px solid var(--line); margin-top: 2rem; font-size: 0.
 @media print { .check-panel, .pdf-actions { display: none; } }
 .error-text { color: var(--err); font-weight: 600; font-size: 0.95rem; margin: 0.25rem 0 0; }
 .error-text:empty { display: none; }
+
+/* Account page (/account/) */
+.acct { border: 2px solid var(--brand); border-radius: 0.5rem; padding: 0.25rem 1rem 0.75rem; margin: 0 0 1.25rem; background: var(--panel); }
+.acct fieldset { background: #fff; }
+input[type='email'], input[type='password'] { font: inherit; font-size: 1rem; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.6rem; border: 1px solid var(--muted); border-radius: 0.375rem; background: #fff; color: var(--ink); }
+input[type='email'][aria-invalid='true'], input[type='password'][aria-invalid='true'] { border-color: var(--err); border-width: 2px; }
+.recovery-key { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em; overflow-wrap: break-word; background: #fff; border: 2px dashed var(--brand); border-radius: 0.375rem; padding: 0.75rem; user-select: all; }
+.ts { margin: 0.75rem 0 0; min-height: 65px; }
+.ts:empty { min-height: 0; }
+button.danger { color: var(--err); border-color: var(--err); }
+.protect { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0 1rem; margin: 0 0 1.25rem; }
+.protect > summary { cursor: pointer; font-weight: 700; min-height: 2.75rem; display: flex; align-items: center; }
+.protect li { margin: 0.4rem 0; }
+.error-summary p { margin: 0.25rem 0 0; }

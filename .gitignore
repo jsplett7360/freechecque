@@ -20,3 +20,7 @@ coverage/
 
 # Local tool config
 .claude/
+
+# Local Worker secrets for wrangler dev (never commit)
+.dev.vars*
+.env*

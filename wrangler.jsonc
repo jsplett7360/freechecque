@@ -1,13 +1,43 @@
-// Cloudflare Worker "freechecque": static files only, no Worker code, no bindings.
+// Cloudflare Worker "freechecque": the static site plus a small /api/* Worker for optional accounts (Item 6).
 // Cloudflare Workers Builds runs `npm run build` (Vite writes ./dist when WORKERS_CI=1) and then
-// `npx wrangler deploy`, which uploads ./dist. Custom domain, redirects and DNS live in the dashboard.
+// `npx wrangler deploy`, which uploads ./dist and src/worker/index.ts. Custom domain, redirects and DNS
+// live in the dashboard. Secrets (FREECHECQUE_CLOUDFLARE_SERVER_HMAC_SECRET,
+// FREECHECQUE_CLOUDFLARE_TURNSTILE_SECRET_KEY) are Cloudflare secrets only, never in this file (see KEYS.md).
 {
   "name": "freechecque",
+  "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Unknown paths get a plain 404, not the page (no single-page-app fallback).
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    // Only the API runs Worker code; every page and file is served as a static asset.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "freechecque-accounts",
+      // Placeholder until the database is created in the dashboard (owner step).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    // Sign-up, login, recovery and reset: per IP address.
+    { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    // Signed-in routes: per account.
+    { "name": "API_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Cloudflare Email Service (Workers Paid): verification, security notices and delete links only.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "APP_ORIGIN": "https://freechecque.com",
+    "MAIL_FROM": "no-reply@freechecque.com",
+    // Public value. Cloudflare's always-pass test key until the real Turnstile widget exists (owner step).
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_HOSTNAME": "freechecque.com"
   },
   // One public address only: freechecque.com (no *.workers.dev copy, no preview URLs).
   "workers_dev": false,

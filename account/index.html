@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Optional FreeChecque account: save your business details, encrypted on your device before they are sent." />
+    <title>Your account — FreeChecque</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/account/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site">
+      <p class="brand">FreeChecque</p>
+      <p class="tag">Free paycheck calculator for any employer · tax year <span data-tax-year>2026</span></p>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="intro-h">
+        <h1 id="intro-h">Your FreeChecque account</h1>
+        <p>An account is optional. It saves your business details so you don't type them each time. They are <strong>encrypted on this device</strong> before they are sent, with a key made from your password. We can't read them.</p>
+        <p class="small"><a href="/">Use the calculator without an account</a>. That page sends and saves nothing.</p>
+      </section>
+
+      <p id="acct-status" class="note" role="status" tabindex="-1" hidden></p>
+      <div id="acct-error" class="error-summary" role="alert" tabindex="-1" hidden>
+        <h2>That didn't work</h2>
+        <p></p>
+      </div>
+
+      <noscript><p class="callout">The account page needs JavaScript.</p></noscript>
+
+      <!-- Sign in -->
+      <section id="view-signin" class="acct" aria-labelledby="signin-h" hidden>
+        <h2 id="signin-h">Sign in</h2>
+        <form id="signin-form" novalidate>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input id="signin-email" type="email" autocomplete="username" maxlength="254" required />
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input id="signin-password" type="password" autocomplete="current-password" maxlength="1024" required />
+          </div>
+          <div class="ts" data-turnstile></div>
+          <div class="btns">
+            <button type="submit" class="primary">Sign in</button>
+          </div>
+        </form>
+        <div class="btns">
+          <button type="button" class="secondary" data-go="signup">Create an account</button>
+          <button type="button" class="secondary" data-go="recover">Forgot your password?</button>
+        </div>
+      </section>
+
+      <!-- Create account, step 1 -->
+      <section id="view-signup" class="acct" aria-labelledby="signup-h" hidden>
+        <h2 id="signup-h">Create an account</h2>
+        <div class="callout">
+          <p><strong>Keep your password and your recovery key safe.</strong> We never see either one. If you lose both, nobody can get your saved details back, not even us. You could only delete the account and start again.</p>
+        </div>
+        <form id="signup-form" novalidate>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input id="signup-email" type="email" autocomplete="username" maxlength="254" required />
+            <p class="hint">Used to sign in and for account emails only (confirmations and security notices). No marketing.</p>
+          </div>
+          <div class="field">
+            <label for="signup-password">Password <span class="opt">at least 15 characters</span></label>
+            <input id="signup-password" type="password" autocomplete="new-password" maxlength="1024" aria-describedby="signup-strength" required />
+            <p class="hint" id="signup-strength" aria-live="polite">A few unrelated words is easy to remember and hard to guess. Your password manager can make one.</p>
+          </div>
+          <div class="field">
+            <label for="signup-password2">Type the password again</label>
+            <input id="signup-password2" type="password" autocomplete="new-password" maxlength="1024" required />
+          </div>
+          <div class="btns">
+            <button type="submit" class="primary">Next: your recovery key</button>
+            <button type="button" class="secondary" data-go="signin">Back to sign in</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Create account, step 2 (and new key after recovery) -->
+      <section id="view-key" class="acct" aria-labelledby="key-h" hidden>
+        <h2 id="key-h">Save your recovery key</h2>
+        <p>This key is the only way back in if you forget your password. Save it in your password manager, or download it and keep the file somewhere safe. <strong>It is shown only now.</strong></p>
+        <p class="recovery-key" id="key-text" translate="no"></p>
+        <div class="btns">
+          <button type="button" class="secondary" id="key-download">Download the key as a file</button>
+        </div>
+        <label class="check"><input type="checkbox" id="key-saved" /> <span>I saved my recovery key.</span></label>
+        <div class="ts" data-turnstile id="key-ts"></div>
+        <div class="btns">
+          <button type="button" class="primary" id="key-continue" disabled>Create my account</button>
+        </div>
+      </section>
+
+      <!-- Check email -->
+      <section id="view-sent" class="acct" aria-labelledby="sent-h" hidden>
+        <h2 id="sent-h">Check your email</h2>
+        <p id="sent-text"></p>
+        <p class="small">Nothing there after a few minutes? Check your spam folder. The link works once.</p>
+        <div class="btns">
+          <button type="button" class="secondary" data-go="signin">Back to sign in</button>
+        </div>
+      </section>
+
+      <!-- Recover with the recovery key -->
+      <section id="view-recover" class="acct" aria-labelledby="recover-h" hidden>
+        <h2 id="recover-h">Forgot your password</h2>
+        <p>Use your recovery key to choose a new password. Your saved details stay as they are.</p>
+        <form id="recover-form" novalidate>
+          <div class="field">
+            <label for="recover-email">Email</label>
+            <input id="recover-email" type="email" autocomplete="username" maxlength="254" required />
+          </div>
+          <div class="field">
+            <label for="recover-key">Recovery key</label>
+            <input id="recover-key" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" required />
+            <p class="hint">32 letters and numbers. Dashes and spaces don't matter.</p>
+          </div>
+          <div class="field">
+            <label for="recover-password">New password <span class="opt">at least 15 characters</span></label>
+            <input id="recover-password" type="password" autocomplete="new-password" maxlength="1024" required />
+          </div>
+          <div class="field">
+            <label for="recover-password2">Type the new password again</label>
+            <input id="recover-password2" type="password" autocomplete="new-password" maxlength="1024" required />
+          </div>
+          <div class="ts" data-turnstile></div>
+          <div class="btns">
+            <button type="submit" class="primary">Set the new password</button>
+            <button type="button" class="secondary" data-go="signin">Back to sign in</button>
+          </div>
+        </form>
+        <details class="sub">
+          <summary>Lost the recovery key too?</summary>
+          <p>Then the saved details can't be opened by anyone. You can delete the account by email and create a new one with the same address.</p>
+          <div class="btns">
+            <button type="button" class="secondary" data-go="reset">Delete my account by email</button>
+          </div>
+        </details>
+      </section>
+
+      <!-- Delete by email: request -->
+      <section id="view-reset" class="acct" aria-labelledby="reset-h" hidden>
+        <h2 id="reset-h">Delete your account by email</h2>
+        <p>We email a link that deletes the account and everything saved in it. You can then sign up again with the same email.</p>
+        <form id="reset-form" novalidate>
+          <div class="field">
+            <label for="reset-email">Email</label>
+            <input id="reset-email" type="email" autocomplete="username" maxlength="254" required />
+          </div>
+          <div class="ts" data-turnstile></div>
+          <div class="btns">
+            <button type="submit" class="primary">Email me a delete link</button>
+            <button type="button" class="secondary" data-go="signin">Back to sign in</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Delete by email: confirm (opened from the emailed link) -->
+      <section id="view-reset-confirm" class="acct" aria-labelledby="resetc-h" hidden>
+        <h2 id="resetc-h">Delete this account?</h2>
+        <p>This deletes the account and everything saved in it. <strong>It can't be undone.</strong></p>
+        <div class="btns">
+          <button type="button" class="primary" id="resetc-yes">Delete the account</button>
+          <button type="button" class="secondary" data-go="signin">Keep it</button>
+        </div>
+      </section>
+
+      <!-- Signed in -->
+      <section id="view-account" class="acct" aria-labelledby="account-h" hidden>
+        <h2 id="account-h">Signed in</h2>
+        <p>Signed in as <strong id="account-email"></strong>. You are signed out after 15 minutes without activity, and when you reload or close this page.</p>
+        <div class="btns">
+          <button type="button" class="primary" id="biz-save">Save business details</button>
+          <button type="button" class="secondary" id="biz-fill">Fill in my saved details</button>
+          <button type="button" class="secondary" id="signout">Sign out</button>
+        </div>
+        <p class="hint" id="biz-hint">Saves the employer name, business address and state from the form below. Bank numbers, signatures and employee details are never saved.</p>
+
+        <details class="sub" id="manage">
+          <summary>Manage your account</summary>
+
+          <form id="password-form" novalidate>
+            <fieldset>
+              <legend>Change your password</legend>
+              <div class="field">
+                <label for="pw-current">Current password</label>
+                <input id="pw-current" type="password" autocomplete="current-password" maxlength="1024" required />
+              </div>
+              <div class="field">
+                <label for="pw-new">New password <span class="opt">at least 15 characters</span></label>
+                <input id="pw-new" type="password" autocomplete="new-password" maxlength="1024" required />
+              </div>
+              <div class="field">
+                <label for="pw-new2">Type the new password again</label>
+                <input id="pw-new2" type="password" autocomplete="new-password" maxlength="1024" required />
+              </div>
+              <p class="hint">Your recovery key stays the same. Other devices are signed out.</p>
+              <div class="btns"><button type="submit" class="secondary">Change password</button></div>
+            </fieldset>
+          </form>
+
+          <fieldset>
+            <legend>Download your data</legend>
+            <p class="hint">A readable file with your email, sign-up date and saved details, decrypted on this device.</p>
+            <div class="btns"><button type="button" class="secondary" id="export">Download my data</button></div>
+          </fieldset>
+
+          <form id="delete-form" novalidate>
+            <fieldset>
+              <legend>Delete your account</legend>
+              <p class="hint">Deletes the account and everything saved in it, right away. It can't be undone.</p>
+              <div class="field">
+                <label for="del-password">Password</label>
+                <input id="del-password" type="password" autocomplete="current-password" maxlength="1024" required />
+              </div>
+              <label class="check"><input type="checkbox" id="del-sure" /> <span>I understand this deletes everything for good.</span></label>
+              <div class="btns"><button type="submit" class="secondary danger">Delete my account</button></div>
+            </fieldset>
+          </form>
+        </details>
+      </section>
+
+      <details class="protect sub" id="protect">
+        <summary>How your data is protected</summary>
+        <ul>
+          <li><strong>Encrypted before it leaves this device.</strong> Your password makes a key here in the browser. Saved details are locked with it before upload. We store only the scrambled result.</li>
+          <li><strong>We never get your password or your recovery key.</strong> We store a check value that lets us confirm a sign-in, and it can't be turned back into your password.</li>
+          <li><strong>What we can see:</strong> your email address, when you signed up and last signed in, and how many saved items you have and their size. Not what is in them.</li>
+          <li><strong>Never saved:</strong> bank account and routing numbers, signatures, and employee details. The calculator itself still runs only on this device.</li>
+          <li><strong>Sign-in protection:</strong> a bot check (Cloudflare Turnstile), a limit on tries, and a 15-minute lock after 5 wrong passwords.</li>
+          <li><strong>One cookie,</strong> only to keep you signed in. It ends after 30 minutes idle or 12 hours. No trackers, no analytics, no ads.</li>
+          <li><strong>Limits:</strong> you trust this page's code each time you open it, as with any website. Anyone using this device while you are signed in can see your details, so sign out when you're done. If you lose both your password and recovery key, the saved details are gone for good.</li>
+        </ul>
+        <p class="small">The code is public on GitHub.</p>
+      </details>
+
+      <div id="calc" hidden>
+        <!-- @calculator -->
+      </div>
+    </main>
+
+    <footer class="site">
+      <p><strong>Estimates only, not tax or legal advice.</strong> Check every amount with a payroll professional before you pay anyone. Pay stubs are only for real payroll records.</p>
+      <p>This page sends only your sign-in and your encrypted business details to FreeChecque. The calculator page stores nothing: <a href="/">use it without an account</a>.</p>
+    </footer>
+
+    <!-- @templates -->
+  </body>
+</html>

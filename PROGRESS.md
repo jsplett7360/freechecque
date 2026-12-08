@@ -96,3 +96,11 @@
 - Deployed 2026-12-07 (owner: "Yes, deploy"): main fast-forwarded to 4eb8805, live in ~50 s. Live check: new title, header and labels; NY sample net $285.54 unchanged; only JS + CSS load; storage and cookies empty; no console errors; 8 security headers; unknown path 404; http 301 to https.
 
 - 2026-12-07 (prompt engineer): owner reports lawyer approval of privacy policy and terms; Item 6 block updated to use the approved text.
+
+## 2026-12-08 — builder: Item 6 encrypted employer accounts built (plan approved, option A), on backup/item-6
+- Worker (src/worker/): /api/* only; D1 schema migrations/0001_init.sql (users, sessions, email_tokens, records); Turnstile on sign-up; email by Cloudflare Email Service (send_email binding); lockout after failed logins; unverified accounts older than 24 h removed at login; export and delete.
+- Account page (account/, src/account/): password-derived keys (PBKDF2 + HKDF, WebCrypto only); data key wrapped by password and by recovery key; records AES-GCM encrypted in the browser; recovery rotates the recovery key; 15-minute auto sign-out. Guest calculator stays network-free (CSP; check-bundle checks only the account page has the API script).
+- Tests: 237 pass (58 new: worker API on an in-memory D1, email, crypto, page). Typecheck, build, check-bundle OK.
+- Browser QA (local wrangler dev, test Turnstile key, invented data, 375 px and 1280 px): sign-up, email confirm, sign-in, save, raw D1 has no plaintext business details, recovery, password change, export (decrypted, no key material), delete (all four tables empty after), no console errors, all API calls 200.
+- QA fixes: email link pasted into an open account tab now reloads and is handled; sign-out and account delete clear the business details from the calculator fields; recovery key wraps only at dashes.
+- Not yet: D1 database, Turnstile widget, secrets, email DNS (owner steps 2-6); lawyer-approved privacy and terms text (step 7); wrangler.jsonc still has the Turnstile TEST site key; /favicon.ico 404 (pages link favicon.svg).
