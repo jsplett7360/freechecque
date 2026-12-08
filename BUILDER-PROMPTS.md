@@ -479,8 +479,10 @@ This replaces the "no accounts, nothing stored" rule ONLY for signed-in users.
 - Server: Cloudflare Workers + D1 (or justify otherwise), rate limiting and bot protection, secure
   HttpOnly SameSite cookies, CSRF protection, session expiry, auto-lock after idle, account export and
   full deletion. Every record scoped to its owner and tested for cross-account access.
-- Say honestly on the site what encryption does and does not protect against. Add a privacy policy
-  and terms DRAFT, flagged "needs lawyer review"; never present it as reviewed.
+- Say honestly on the site what encryption does and does not protect against. Privacy policy and
+  terms: the owner reports (2026-12-07) a lawyer reviewed and approved them. The approved text is not
+  in the repo: ask me for it and publish it word for word. Never write your own and call it approved.
+  If what you build differs from what it says, list the differences before publishing.
 - Free-tier limits and any cost: state them in the plan. No paid service without my OK.
 - Key naming: BEFORE any key, secret or API token is created, give me its exact name
   (freechecque-<website>-<type of key>-<MM-DD-YY>), say that name every time I must enter it, and add

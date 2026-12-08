@@ -61,3 +61,6 @@ tax-engine · tipped-wage-rules · state-data · pdf-output · ui · privacy/sec
 
 ## Required commit trailer
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> (builder; use the trailer the builder's own environment gives if different).
+
+## Legal
+- 2026-12-07: owner reports a lawyer reviewed and approved the privacy policy and terms. The approved text is not yet in the repo.
